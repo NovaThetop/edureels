@@ -396,7 +396,7 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
 
   scene.add(new THREE.HemisphereLight(0xbfe9ff, 0x06070b, 0.45));
   const key=new THREE.DirectionalLight(0xffffff,2.05); key.position.set(4.5,7.5,4.5);
-  key.castShadow=true; key.shadow.mapSize.set(2048,2048);
+  key.castShadow=true; key.shadow.mapSize.set(4096,4096); // crisp contact shadows (~465 texels/unit over the ±4.4 frustum)
   { const sc=key.shadow.camera; sc.near=0.5; sc.far=32; sc.left=sc.bottom=-4.4; sc.right=sc.top=4.4; sc.updateProjectionMatrix(); }
   key.shadow.bias=-0.0004; key.shadow.normalBias=0.018; key.shadow.radius=6; scene.add(key);
   const rim=new THREE.DirectionalLight(0x46e0c0,1.0); rim.position.set(-5,2,-4); scene.add(rim);
