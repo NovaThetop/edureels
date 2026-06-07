@@ -1448,18 +1448,25 @@ const piServer = {
     // real CAD RJ45 jack (antmicro, Apache-2.0) — the recognizable Ethernet port; procedural box is the fallback
     ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/bus-rj45-l829-1j1t-jm/Bus_RJ45_L829-1J1T-JM.gltf',
       { pos:[0.74,0.025,-0.28], scale:0.0176, rot:[0,Math.PI/2,0], center:true, from:[1.4,0.3,0], emi:1.1, fallback:gg=>{ const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.y=0.075; gg.add(eth); } });
+    // real CAD micro-HDMI receptacles x2 (antmicro) on the +z edge beside the USB-C power — the real Pi 4 video edge
+    [-0.28,-0.06].forEach(x=>{ ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/hdmi-micro-d-receptacle-molex-467651001/HDMI-Micro-D_Receptacle_Molex_467651001.gltf',
+      { pos:[x,0.025,0.42], scale:0.0176, rot:[0,0,0], center:true, from:[0,1.0,0], emi:1.0, fallback:gg=>{ const h=rbox(0.12,0.07,0.08,0.01,M.dark()); h.position.y=0.035; gg.add(h); } }); });
     { const g=group(); g.position.set(-0.1,0.08,0.0); const hs=rbox(0.26,0.12,0.26,0.01,M.alu()); hs.position.y=0.06; g.add(hs); part(2,[0,1.0,0],g); }
     { const g=group(); g.position.set(-0.1,0.24,0.0); const fanbody=cyl(0.13,0.13,0.05,M.dark(),24); g.add(fanbody);
       for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const bl=box(0.11,0.01,0.035,M.plastic()); bl.position.set(Math.cos(a)*0.06,0,Math.sin(a)*0.06); bl.rotation.y=-a; g.add(bl); }
       part(2,[0,1.2,0],g,{spin:true}); }
-    { const g=group(); g.position.set(-0.72,-0.02,0.0); const sd=rbox(0.12,0.015,0.16,0.005,M.gold()); g.add(sd); part(3,[-1.2,0,0],g); }
+    // real CAD microSD push-push socket (antmicro) on the -x short edge — boot card slot
+    ctx.model(3,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/microsd-dm3at-sf-pejm5/MicroSD_DM3AT-SF-PEJM5.gltf',
+      { pos:[-0.6,0.0,0.0], scale:0.0176, rot:[0,-Math.PI/2,0], center:true, from:[-1.2,0,0], emi:1.0, fallback:gg=>{ const sd=rbox(0.12,0.015,0.16,0.005,M.gold()); sd.position.y=0.012; gg.add(sd); } });
     { const g=group(); g.position.set(0.0,0.06,0.95);
       const ssd=rbox(0.8,0.1,0.56,0.02,new THREE.MeshStandardMaterial({color:0x3a3f47,roughness:0.35,metalness:0.8,transparent:true})); g.add(ssd);
       const label=plate(0.5,0.32,0.005,M.plastic(),0.02); label.position.y=0.055; g.add(label);
       part(4,[0,0.0,1.4],g); }
-    { const g=group(); const usbc=rbox(0.12,0.06,0.07,0.01,M.cap()); usbc.position.set(-0.6,0.06,-0.42); g.add(usbc); part(5,[-1.0,0.4,0],g); }
+    // real CAD USB-C power receptacle (antmicro) on the +z edge (opposite the GPIO header — matches the real Pi 4)
+    ctx.model(5,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/usb-c-receptacle-gct-usb4105-gf-a/USB-C_Receptacle_GCT_USB4105-GF-A.gltf',
+      { pos:[-0.5,0.025,0.42], scale:0.0176, rot:[0,0,0], center:true, from:[-1.0,0.4,0], emi:1.05, fallback:gg=>{ const u=rbox(0.12,0.06,0.07,0.01,M.cap()); u.position.y=0.03; gg.add(u); } });
     wire(4, v(0.45,0.08,0.62), v(0.78,0.1,0.14), WIRE.blue, 0.014);
-    wire(5, v(-0.66,0.06,-0.42), v(-1.0,0.06,-0.42), WIRE.red, 0.016);
+    wire(5, v(-0.5,0.05,0.48), v(-0.5,0.05,0.95), WIRE.red, 0.016);
   },
 };
 
