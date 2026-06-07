@@ -17,13 +17,22 @@ def _load(name):
     return json.loads((KB / name).read_text())
 
 
+def _load_opt(name, default):
+    """Optional KB file — return default if it isn't present yet."""
+    p = KB / name
+    return json.loads(p.read_text()) if p.exists() else default
+
+
 def generate():
     components = _load("components.json")
     wiring = _load("wiring.json")
     ee = _load("ee_fundamentals.json")
+    materials = _load_opt("materials.json", {"presets": []})
+    packages = _load_opt("packages.json", {})
 
-    # index components by id for O(1) lookup at runtime
+    # index by id for O(1) lookup at runtime
     by_id = {c["id"]: c for c in components.get("components", [])}
+    mat_by_id = {m["id"]: m for m in materials.get("presets", [])}
 
     header = (
         "// AUTO-GENERATED from data/electronics-kb/*.json by gen_kb.py — do not edit by hand.\n"
@@ -32,7 +41,9 @@ def generate():
     body = (
         f"export const COMPONENTS = {json.dumps(by_id, ensure_ascii=False)};\n\n"
         f"export const WIRING = {json.dumps(wiring, ensure_ascii=False)};\n\n"
-        f"export const EE = {json.dumps(ee, ensure_ascii=False)};\n"
+        f"export const EE = {json.dumps(ee, ensure_ascii=False)};\n\n"
+        f"export const MATERIALS = {json.dumps(mat_by_id, ensure_ascii=False)};\n\n"
+        f"export const PACKAGES = {json.dumps(packages, ensure_ascii=False)};\n"
     )
     out = header + body
     (ROOT / "kb-data.js").write_text(out)

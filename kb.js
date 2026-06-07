@@ -2,9 +2,9 @@
 // Reads the baked-in data (kb-data.js, generated from data/electronics-kb/*.json) and
 // exposes small helpers so builds.js can pull specs, label text and wire colors *from the
 // data* instead of hardcoding them. Edit the JSON → re-run gen_kb.py → values flow through.
-import { COMPONENTS, WIRING, EE } from './kb-data.js';
+import { COMPONENTS, WIRING, EE, MATERIALS, PACKAGES } from './kb-data.js';
 
-export { COMPONENTS, WIRING, EE };
+export { COMPONENTS, WIRING, EE, MATERIALS, PACKAGES };
 
 // ---- component lookup ----
 export function kb(id){
@@ -139,4 +139,29 @@ export function concept(id){
   const pas = (E.passive_components||[]).find(x=>x.id===id);
   if(pas) return { id, name:id[0].toUpperCase()+id.slice(1), detail:pas.function };
   console.warn(`[kb] unknown concept id: "${id}"`); return null;
+}
+
+// ---- PBR material presets (materials.json) ----
+// material('aluminum') → {metalness, roughness, base_color_hex, ...}. Use it to build a
+// physically-plausible THREE material from data, e.g.:
+//   const m = material('aluminum');
+//   new THREE.MeshStandardMaterial({ color:m.base_color_hex, metalness:m.metalness, roughness:m.roughness });
+export function material(id){
+  const m = (MATERIALS||{})[id];
+  if(!m) console.warn(`[kb] unknown material id: "${id}"`);
+  return m || null;
+}
+
+// ---- standard package dimensions (packages.json) ----
+// pkg('SOT-23') → {dims_mm,...} from ic_packages; pkg('0805') → a passive chip size.
+// Lets geometry use real footprints so parts are proportioned correctly.
+export function pkg(id){
+  const P = PACKAGES || {};
+  const ic = (P.ic_packages||[]).find(x=>x.id===id);
+  if(ic) return ic;
+  const passive = ((P.passives_chip||{}).sizes||[]).find(x=>x.code===id);
+  if(passive) return passive;
+  const conn = (P.connectors_pitch||[]).find(x=>x.id===id);
+  if(conn) return conn;
+  console.warn(`[kb] unknown package id: "${id}"`); return null;
 }

@@ -274,11 +274,14 @@ const iotSensor = {
       const antDecal=new THREE.Mesh(new THREE.PlaneGeometry(0.15,0.33), new THREE.MeshStandardMaterial({map:antTex,transparent:true,roughness:0.35,metalness:0.85})); antDecal.rotation.x=-Math.PI/2; antDecal.position.set(-0.72,0.059,0); g.add(antDecal);
       const txtTex=_mkTex(x=>{ x.clearRect(0,0,384,256); x.fillStyle='#d6dade'; x.font='bold 84px -apple-system,Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('ESP32',192,128); },384,256);
       const txtDecal=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.28), new THREE.MeshStandardMaterial({map:txtTex,transparent:true,roughness:0.5,metalness:0.3})); txtDecal.rotation.x=-Math.PI/2; txtDecal.position.set(-0.4,0.107,0); g.add(txtDecal);
-      const usb=rbox(0.12,0.07,0.16,0.02,M.cap()); usb.position.set(0.78,0.035,0); g.add(usb);
       const reg=rbox(0.07,0.03,0.05,0.008,M.chip()); reg.position.set(0.55,0.04,0.1); g.add(reg);
       const btn=rbox(0.05,0.03,0.05,0.008,M.dark()); btn.position.set(0.62,0.04,-0.12); g.add(btn);
       for(const z of [0.19,-0.19]) for(let i=0;i<14;i++){ const p=box(0.028,0.05,0.028,M.gold()); p.position.set(-0.58+i*0.088,0.04,z); g.add(p); }
       part(1,[0,1.0,0],g); }
+    // REAL CAD model (antmicro hardware-components, Apache-2.0): micro-USB receptacle — proves real glTF models
+    // load into a build in-scene (scaled mm→units, env-lit, shadowed). Procedural box is the offline fallback.
+    ctx.model(1, 'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/usb-micro-b-receptacle-molex-473460001/USB-Micro-B_Receptacle_Molex_473460001.gltf',
+      { pos:[0.63,0.215,0], scale:0.02, from:[0,1.0,0], fallback:gg=>{ const u=rbox(0.12,0.07,0.16,0.02,M.cap()); u.position.y=0.035; gg.add(u); } });
     { const g=group(); g.position.set(0.6,0.18,0.28);
       g.add(plate(0.34,0.24,0.04,M.pcbPurple(),0.02));
       const can=cyl(0.045,0.05,0.045,M.shield(),16); can.position.y=0.04; g.add(can);

@@ -9,6 +9,8 @@ Drop-in data for your build visualizer. Three JSON files, one schema philosophy:
 | `components.json` | Part identity, electrical specs, pinouts, dimensions, mounting, render hints, typical connections. Covers the parts you already show (ESP32, BME280, SSD1306) plus a full 5" FPV stack (FC, 4-in-1 ESC, 2207 motor, prop, VTX, camera, LiPo, connectors). |
 | `wiring.json` | Wire color codes, AWG gauge tiers (with `render_radius_rel` so thick power / thin signal scales correctly), connectors, bus rules (I2C/SPI/UART/DShot), mounting patterns, and routing rules. |
 | `ee_fundamentals.json` | SI units, core laws/formulas, the IEC 60062 resistor color code, passive/active component primers, signal types, power concepts. |
+| `materials.json` | PBR (metalness/roughness/colour) presets for real materials, mapped to engine `M.*`. Use `material(id)` in `kb.js`. Powers physically-plausible shading — see `RENDERING_GUIDE.md` + `CAD_GUIDE.md`. |
+| `packages.json` | Standard package/footprint dimensions (EIA chip sizes, IC packages, connector pitches) for correct part proportions. Use `pkg(id)` in `kb.js`. |
 
 ## How to ingest
 

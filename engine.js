@@ -14,6 +14,7 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { material } from './kb.js';
 
 export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocus }){
   const scene = new THREE.Scene();
@@ -74,11 +75,15 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
   // measured bare-metal F0 base colors (LINEAR RGB, metalness=1) from physically-based refs (Lagarde / physicallybased.info)
   // → real copper/gold/aluminium/nickel/steel. Applied in linear space (hex would desaturate); needs the env map (have PMREM).
   const metalMat=(r,g,b,rough,emi=1.3)=>{ const m=new THREE.MeshStandardMaterial({roughness:rough,metalness:1.0,envMapIntensity:emi,transparent:true}); m.color.setRGB(r,g,b,THREE.LinearSRGBColorSpace); return m; };
+  // DATA-DRIVEN metal: F0 (linear RGB), metalness & roughness sourced from a materials.json preset via material(id).
+  const metalFromPreset=(id,emi=1.3)=>{ const p=material(id)||{}; const f=p.f0_linear||[0.9,0.9,0.9];
+    const m=new THREE.MeshStandardMaterial({roughness:p.roughness??0.3, metalness:p.metalness??1.0, envMapIntensity:emi, transparent:true});
+    m.color.setRGB(f[0],f[1],f[2],THREE.LinearSRGBColorSpace); return m; };
   const M = {
     carbon: () => new THREE.MeshPhysicalMaterial({ color:0x15171c, map:carbonTex, roughness:0.5, metalness:0.25, clearcoat:0.7, clearcoatRoughness:0.35, anisotropy:0.45, anisotropyRotation:Math.PI/4, transparent:true }),
-    alu:    () => metalMat(0.913,0.921,0.925, 0.24, 1.35),
-    steel:  () => metalMat(0.669,0.639,0.598, 0.32, 1.25),
-    copper: () => metalMat(0.955,0.637,0.538, 0.30, 1.35),
+    alu:    () => metalFromPreset('aluminum', 1.35),
+    steel:  () => metalFromPreset('steel', 1.25),
+    copper: () => metalFromPreset('copper', 1.35),
     magnet: () => new THREE.MeshStandardMaterial({ color:0x3a3e45, roughness:0.5, metalness:0.7, envMapIntensity:1.1, transparent:true }),
     anod:   () => new THREE.MeshPhysicalMaterial({ color:0x16181d, roughness:0.4, metalness:0.6, clearcoat:0.45, clearcoatRoughness:0.32, envMapIntensity:1.1, transparent:true }),
     rubber: () => new THREE.MeshStandardMaterial({ color:0x0c0d10, roughness:0.85, metalness:0.0, transparent:true }),
@@ -89,18 +94,18 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
     pcbPurple:()=> new THREE.MeshPhysicalMaterial({ color:0x6a3199, roughness:0.42, metalness:0.25, clearcoat:0.5, clearcoatRoughness:0.3, envMapIntensity:1.0, transparent:true }),
     pcbBlack:()=> new THREE.MeshPhysicalMaterial({ color:0x14171c, roughness:0.5, metalness:0.3, clearcoat:0.5, clearcoatRoughness:0.32, envMapIntensity:1.0, transparent:true }),
     plastic:() => new THREE.MeshPhysicalMaterial({ color:0xe6e7e2, roughness:0.62, metalness:0.0, ior:1.53, clearcoat:0.25, clearcoatRoughness:0.45, transparent:true }),
-    shield: () => metalMat(0.697,0.641,0.563, 0.30, 1.35),
+    shield: () => metalFromPreset('nickel_shield', 1.35),
     glass:  () => new THREE.MeshPhysicalMaterial({ color:0x05080d, roughness:0.08, metalness:0.2, clearcoat:1, transparent:true }),
     ffc:    () => new THREE.MeshStandardMaterial({ color:0xcaa46a, roughness:0.6, metalness:0.1, transparent:true }),
     chip:   () => new THREE.MeshStandardMaterial({ color:0x0a0b0e, roughness:0.4, metalness:0.5, transparent:true }),
-    gold:   () => metalMat(1.0,0.766,0.336, 0.28, 1.4),
+    gold:   () => metalFromPreset('gold', 1.4),
     header: () => new THREE.MeshStandardMaterial({ color:0x141414, roughness:0.5, metalness:0.4, transparent:true }),
     prop:   () => new THREE.MeshPhysicalMaterial({ color:0x46e0c0, roughness:0.25, metalness:0.0, clearcoat:0.6, transparent:true, opacity:0.9 }),
     lens:   () => new THREE.MeshStandardMaterial({ color:0x2b6cff, roughness:0.08, metalness:0.3, emissive:0x0d1b40, transparent:true }),
     batt:   () => new THREE.MeshPhysicalMaterial({ color:0xd23636, roughness:0.45, metalness:0.1, clearcoat:0.5, transparent:true }),
     accent: () => new THREE.MeshStandardMaterial({ color:0x46e0c0, roughness:0.4, metalness:0.6, emissive:0x0d3b32, transparent:true }),
     dark:   () => new THREE.MeshStandardMaterial({ color:0x0a0b0d, roughness:0.7, metalness:0.3, transparent:true }),
-    cap:    () => metalMat(0.913,0.921,0.925, 0.34, 1.25),
+    cap:    () => metalFromPreset('aluminum', 1.25),
   };
   const WIRE = { red:0xe23b3b, black:0x14171c, yellow:0xf4c430, white:0xd6dde4, blue:0x3a8bff, green:0x46e0c0, gray:0x8b93a0, orange:0xe8923a };
 
