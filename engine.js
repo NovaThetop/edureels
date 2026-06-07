@@ -49,7 +49,7 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
 
   const controls=new OrbitControls(camera, renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=0.08; controls.enablePan=false;
-  controls.minDistance=2.0; controls.maxDistance=14; controls.autoRotate=true; controls.autoRotateSpeed=0.8; controls.target.set(0,0.28,0);
+  controls.minDistance=2.0; controls.maxDistance=14; controls.autoRotate=true; controls.autoRotateSpeed=0.3; controls.target.set(0,0.28,0);
 
   // studio look: real soft shadows land on a transparent ShadowMaterial ground catcher (only the
   // shadow renders, so the page's CSS backdrop shows through). Parts also cast onto each other / the board.
@@ -208,7 +208,10 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
     focus={ pos:A.clone().add(off), target:A.clone() }; controls.autoRotate=false; playing=false; if(window.speechSynthesis) window.speechSynthesis.cancel();
     if(labelsEl) labelsEl.classList.add('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.toggle('active', x===L));
     onFocus && onFocus({ t:L.t, s:L.s }); }
-  function resetView(){ focus=null; controls.autoRotate=true; if(curCam){ camera.position.set(...curCam.pos); controls.target.set(...curCam.target); controls.update(); } if(labelsEl){ labelsEl.classList.remove('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.remove('active')); } emitStep(); onFocus && onFocus(null); }
+  function resetView(){ // animate the camera back to the build view (was an instant snap) for a polished zoom-out
+    if(curCam){ focus={ pos:new THREE.Vector3(...curCam.pos), target:new THREE.Vector3(...curCam.target), returning:true }; controls.autoRotate=false; }
+    else { focus=null; controls.autoRotate=true; }
+    if(labelsEl){ labelsEl.classList.remove('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.remove('active')); } emitStep(); onFocus && onFocus(null); }
 
   function loadBuild(def){
     if(window.speechSynthesis) window.speechSynthesis.cancel();
@@ -248,11 +251,11 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
       const p=Math.min(1,stepTime/REVEAL), e=easeOut(p);
       parts.forEach(g=>{ if(g.userData.step===current) applyPart(g,e); });
       onProgress && onProgress(current, e, STEPS.length);
-      spinners.forEach(g=>{ if(g.userData.step<current||(g.userData.step===current&&p>=1)) g.rotation.y+=dt*8; });
+      spinners.forEach(g=>{ if(g.userData.step<current||(g.userData.step===current&&p>=1)) g.rotation.y+=dt*5; });
       if(playing && stepTime>REVEAL+DWELL){ if(current<STEPS.length-1) setStep(current+1); else if(stepTime>REVEAL+OVERVIEW_HOLD) setStep(0); }
       if(current===STEPS.length-1) updateLabels();
     }
-    if(focus){ camera.position.lerp(focus.pos,0.12); controls.target.lerp(focus.target,0.12); }
+    if(focus){ camera.position.lerp(focus.pos,0.1); controls.target.lerp(focus.target,0.1); if(focus.returning && camera.position.distanceTo(focus.pos)<0.06){ focus=null; controls.autoRotate=true; } }
     controls.update(); composer.render(); requestAnimationFrame(tick);
   }
   resize(); tick();

@@ -41,7 +41,7 @@
   .rail { position:absolute; right:12px; bottom:96px; display:flex; flex-direction:column; gap:14px; align-items:center; pointer-events:auto; }
   .rail button { width:42px; height:42px; border-radius:50%; border:none; background:#ffffff1c; color:#fff; font-size:17px; cursor:pointer; }
   .rail button:hover { background:#ffffff33; }
-  .dots { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:7px; }
+  .dots { position:absolute; right:16px; top:88px; display:flex; flex-direction:column; gap:6px; }
   .dots .d { width:6px; height:6px; border-radius:50%; background:#ffffff33; }
   .dots .d.on { background:var(--accent); height:18px; border-radius:3px; }
   .hint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#7e8896; font-size:11px; }
@@ -92,7 +92,7 @@
   .follow { position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); width:19px; height:19px; border-radius:50%; background:#ff3b5c; color:#fff; font-size:14px; font-weight:700; line-height:17px; text-align:center; }
   .disc { width:44px; height:44px; border-radius:50%; background:radial-gradient(circle, #2a2a2a 24%, #0d0d0d 27%, #2a2a2a 58%, #0a0a0a 60%); border:3px solid #181818; animation:spin 4s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  .tools { position:absolute; right:14px; top:92px; display:flex; flex-direction:column; gap:9px; align-items:center; pointer-events:auto; }
+  .tools { position:absolute; left:12px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:11px; align-items:center; pointer-events:auto; }
   .tools button { width:38px; height:38px; border-radius:50%; border:none; background:#0b1016b8; color:#fff; font-size:15px; cursor:pointer; }
   .tools button:hover { background:#1b2536d8; }
   .music { display:flex; align-items:center; gap:8px; margin-top:10px; color:#e6ecf2; font-size:12px; font-weight:500; }
@@ -109,6 +109,10 @@
   /* subtle cinematic vignette over the 3D (under the UI) — focuses the build, adds depth */
   .vignette { position:absolute; inset:0; pointer-events:none; z-index:1;
     background:radial-gradient(125% 105% at 50% 42%, transparent 52%, rgba(3,4,8,0.34) 100%); }
+  /* lightweight toast for social-action feedback (so every button responds) */
+  .toast { position:absolute; left:50%; bottom:128px; transform:translate(-50%,8px); background:#0b1016f2; border:1px solid #46e0c055;
+    color:#eaf2f7; font-size:12px; font-weight:600; padding:8px 15px; border-radius:999px; opacity:0; transition:opacity .2s ease, transform .2s ease; pointer-events:none; z-index:6; white-space:nowrap; }
+  .toast.on { opacity:1; transform:translate(-50%,0); }
 </style>
 </head>
 <body>
@@ -159,13 +163,12 @@
       <div class="tools">
         <button id="play" title="play / pause">❚❚</button>
         <button id="parts" title="explore parts — tap a label to zoom">🏷</button>
-        <button id="wirebtn" title="pin wiring — where to where">⚡</button>
-        <button id="conbtn" title="key concepts">💡</button>
-        <button id="bombtn" title="order the parts — bill of materials">🛒</button>
+        <button id="detailsbtn" title="build details — wiring · concepts · parts">ⓘ</button>
         <button id="mute" title="sound on/off">🔇</button>
         <button id="rec" title="record ~15s clip">⏺</button>
       </div>
       <div class="hint" id="hint">tap a label to zoom · swipe ↑↓ for next build · drag to rotate</div>
+      <div class="toast" id="toast"></div>
     </div>
   </div>
 </div>
@@ -408,7 +411,7 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
 
   const controls=new OrbitControls(camera, renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=0.08; controls.enablePan=false;
-  controls.minDistance=2.0; controls.maxDistance=14; controls.autoRotate=true; controls.autoRotateSpeed=0.8; controls.target.set(0,0.28,0);
+  controls.minDistance=2.0; controls.maxDistance=14; controls.autoRotate=true; controls.autoRotateSpeed=0.3; controls.target.set(0,0.28,0);
 
   // studio look: real soft shadows land on a transparent ShadowMaterial ground catcher (only the
   // shadow renders, so the page's CSS backdrop shows through). Parts also cast onto each other / the board.
@@ -567,7 +570,10 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
     focus={ pos:A.clone().add(off), target:A.clone() }; controls.autoRotate=false; playing=false; if(window.speechSynthesis) window.speechSynthesis.cancel();
     if(labelsEl) labelsEl.classList.add('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.toggle('active', x===L));
     onFocus && onFocus({ t:L.t, s:L.s }); }
-  function resetView(){ focus=null; controls.autoRotate=true; if(curCam){ camera.position.set(...curCam.pos); controls.target.set(...curCam.target); controls.update(); } if(labelsEl){ labelsEl.classList.remove('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.remove('active')); } emitStep(); onFocus && onFocus(null); }
+  function resetView(){ // animate the camera back to the build view (was an instant snap) for a polished zoom-out
+    if(curCam){ focus={ pos:new THREE.Vector3(...curCam.pos), target:new THREE.Vector3(...curCam.target), returning:true }; controls.autoRotate=false; }
+    else { focus=null; controls.autoRotate=true; }
+    if(labelsEl){ labelsEl.classList.remove('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.remove('active')); } emitStep(); onFocus && onFocus(null); }
 
   function loadBuild(def){
     if(window.speechSynthesis) window.speechSynthesis.cancel();
@@ -607,11 +613,11 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
       const p=Math.min(1,stepTime/REVEAL), e=easeOut(p);
       parts.forEach(g=>{ if(g.userData.step===current) applyPart(g,e); });
       onProgress && onProgress(current, e, STEPS.length);
-      spinners.forEach(g=>{ if(g.userData.step<current||(g.userData.step===current&&p>=1)) g.rotation.y+=dt*8; });
+      spinners.forEach(g=>{ if(g.userData.step<current||(g.userData.step===current&&p>=1)) g.rotation.y+=dt*5; });
       if(playing && stepTime>REVEAL+DWELL){ if(current<STEPS.length-1) setStep(current+1); else if(stepTime>REVEAL+OVERVIEW_HOLD) setStep(0); }
       if(current===STEPS.length-1) updateLabels();
     }
-    if(focus){ camera.position.lerp(focus.pos,0.12); controls.target.lerp(focus.target,0.12); }
+    if(focus){ camera.position.lerp(focus.pos,0.1); controls.target.lerp(focus.target,0.1); if(focus.returning && camera.position.distanceTo(focus.pos)<0.06){ focus=null; controls.autoRotate=true; } }
     controls.update(); composer.render(); requestAnimationFrame(tick);
   }
   resize(); tick();
@@ -1543,17 +1549,23 @@ function goBuild(i){
   $('play').textContent = '❚❚';
 }
 
-// navigation
-let wheelAcc=0, wheelT=0;
-addEventListener('wheel', e=>{ if($('sheet').classList.contains('on')) return; const now=Date.now(); if(now-wheelT>400) wheelAcc=0; wheelT=now; wheelAcc+=e.deltaY; if(Math.abs(wheelAcc)>200){ const dir=wheelAcc>0?1:-1; wheelAcc=0; goBuild(bi+dir); } }, {passive:true});
-addEventListener('keydown', e=>{ if(e.key==='ArrowDown'){e.preventDefault();goBuild(bi+1);} if(e.key==='ArrowUp'){e.preventDefault();goBuild(bi-1);} if(e.key===' '){e.preventDefault();$('play').click();} });
+// navigation — higher thresholds + a cooldown so ONE gesture = ONE build (no over-scroll)
+let wheelAcc=0, wheelT=0, navLock=0;
+addEventListener('wheel', e=>{ if($('sheet').classList.contains('on')) return; const now=Date.now();
+  if(now<navLock){ wheelAcc=0; return; }
+  if(now-wheelT>260) wheelAcc=0; wheelT=now; wheelAcc+=e.deltaY;
+  if(Math.abs(wheelAcc)>300){ const dir=wheelAcc>0?1:-1; wheelAcc=0; navLock=now+700; goBuild(bi+dir); } }, {passive:true});
+addEventListener('keydown', e=>{ const now=Date.now(); if(e.key==='ArrowDown'){e.preventDefault(); if(now>=navLock){navLock=now+420; goBuild(bi+1);}} if(e.key==='ArrowUp'){e.preventDefault(); if(now>=navLock){navLock=now+420; goBuild(bi-1);}} if(e.key===' '){e.preventDefault();$('play').click();} });
 $('like').onclick=()=>$('like').classList.toggle('on');
 $('save').onclick=()=>$('save').classList.toggle('saved');
-$('comment').onclick=()=>{}; $('share').onclick=()=>{};
+let toastT; function toast(m){ const t=$('toast'); if(!t) return; t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),1600); }
+$('comment').onclick=()=>toast('💬 Comments — demo only');
+$('share').onclick=()=>{ try{ if(navigator.clipboard) navigator.clipboard.writeText(location.href); }catch(e){} toast('🔗 Link copied'); };
+const followAct=document.querySelector('.actions .av2'); if(followAct) followAct.parentElement.onclick=()=>{ const f=followAct.querySelector('.follow'); if(f){ const on=f.textContent==='✓'; f.textContent=on?'+':'✓'; toast(on?'Unfollowed':'Following ✓'); } };
 let ty=0, tt=0;
 const reel=$('reel');
 reel.addEventListener('touchstart', e=>{ ty=e.touches[0].clientY; tt=Date.now(); }, {passive:true});
-reel.addEventListener('touchend', e=>{ const dy=e.changedTouches[0].clientY-ty, dt=Date.now()-tt; if(dt<600 && Math.abs(dy)>90){ goBuild(bi + (dy<0?1:-1)); } }, {passive:true});
+reel.addEventListener('touchend', e=>{ const now=Date.now(); if(now<navLock) return; const dy=e.changedTouches[0].clientY-ty, dt=now-tt; if(dt<700 && Math.abs(dy)>120){ navLock=now+700; goBuild(bi + (dy<0?1:-1)); } }, {passive:true});
 
 $('play').onclick=()=>{ $('play').textContent = engine.togglePlay() ? '❚❚' : '▶'; };
 $('mute').onclick=()=>{ const m=!engine.isMuted(); engine.setMuted(!m); $('mute').textContent = m ? '🔊' : '🔇'; if(m) engine.restart(); };
@@ -1564,9 +1576,7 @@ function showTab(tab){ document.querySelectorAll('#sheet .tab').forEach(t=>t.cla
   document.querySelectorAll('#sheet .pane').forEach(p=>p.classList.toggle('on', p.dataset.pane===tab)); }
 function openSheet(tab){ if(tab) showTab(tab); $('sheet').classList.add('on'); }
 function closeSheet(){ $('sheet').classList.remove('on'); }
-$('wirebtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='wiring')?closeSheet():openSheet('wiring'); };
-$('conbtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='concepts')?closeSheet():openSheet('concepts'); };
-$('bombtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='bom')?closeSheet():openSheet('bom'); };
+$('detailsbtn').onclick=()=>{ $('sheet').classList.contains('on') ? closeSheet() : openSheet('wiring'); };
 $('sheetClose').onclick=closeSheet;
 document.querySelectorAll('#sheet .tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
 addEventListener('keydown', e=>{ if(e.key==='Escape' && $('sheet').classList.contains('on')){ e.preventDefault(); closeSheet(); } });
