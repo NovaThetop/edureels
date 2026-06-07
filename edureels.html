@@ -672,6 +672,19 @@ const addRailMarks = (THREE, g, hx) => {
   const plus=tex('+','#e0584a'), minus=tex('−','#5a9fe0');
   [[0.41,plus],[-0.41,minus]].forEach(([z,t])=>{ for(const sx of [-1,1]){ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.075,0.075), new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(sx*hx,0.124,z); g.add(m); } });
 };
+// Accurate solderless-breadboard top (research wwcjpul5h): TWO terminal banks of 5-hole columns
+// split by the center ravine (no holes in the channel) + grouped power-rail holes near each long edge.
+// Maps 1:1 across the plate (no repeat); hole rows at canvasY 34/70/410/446 align with the engine's
+// red/blue rail geometry at z=±0.41/±0.35. `cols` = number of terminal columns.
+const mkBreadboardTex = (THREE, cols, w, d) => { const t=mkCanvasTex(THREE, 1024, 480, x=>{
+  x.fillStyle='#e9eae4'; x.fillRect(0,0,1024,480);
+  const hole=(cx,cy)=>{ x.fillStyle='#33352f'; x.beginPath(); x.arc(cx,cy,5.2,0,7); x.fill(); x.fillStyle='#15160f'; x.beginPath(); x.arc(cx,cy,3.1,0,7); x.fill(); };
+  const W=1024, midY=240, x0=70, x1=W-70, pitch=(x1-x0)/(cols-1), rav=46;
+  for(let c=0;c<cols;c++){ const cx=x0+c*pitch; for(let r=0;r<5;r++){ hole(cx,midY-rav-r*30); hole(cx,midY+rav+r*30); } } // 2 banks × 5 rows
+  for(const ry of [34,70,410,446]) for(let c=0;c<cols;c++){ if(c%6===5) continue; hole(x0+c*pitch,ry); } // rails: groups of 5
+  });
+  // plate() top-cap UVs span the shape coords (u:-w/2..w/2, v:-d/2..d/2), so remap the full texture onto it
+  t.repeat.set(1/w, 1/d); t.offset.set(0.5, 0.5); return t; };
 
 const fpvDrone = {
   id:'fpv', title:'FPV Freestyle Drone', handle:'@build.fpv', subtitle:'SpeedyBee F405 V3 · 5″ analog',
@@ -886,7 +899,7 @@ const iotSensor = {
   build(ctx){
     const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
     const mat=(c,r=0.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
-    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(30,12); return t; })();
+    const holeTex=mkBreadboardTex(THREE,32,2.4,0.95);
     { const g=group(); g.add(plate(2.4,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
       const ch=box(2.3,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
       for(const[z,c] of [[0.41,0xc0392b],[0.35,0x2c6fbf],[-0.35,0xc0392b],[-0.41,0x2c6fbf]]){ const r=box(2.2,0.008,0.014,mat(c,0.8)); r.position.set(0,0.122,z); g.add(r); }
@@ -1053,7 +1066,7 @@ const ledCircuit = {
   build(ctx){
     const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
     const mat=(c,r=0.6,m=0.1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
-    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(24,12); return t; })();
+    const holeTex=mkBreadboardTex(THREE,26,2.0,0.95);
     { const g=group(); g.add(plate(2.0,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
       const ch=box(1.9,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
       for(const[z,c] of [[0.41,0xc0392b],[0.35,0x2c6fbf],[-0.35,0xc0392b],[-0.41,0x2c6fbf]]){ const r=box(1.8,0.008,0.014,mat(c,0.8)); r.position.set(0,0.122,z); g.add(r); }
@@ -1120,7 +1133,7 @@ const buttonLed = {
   build(ctx){
     const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
     const mat=(c,r=0.6,m=0.1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
-    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(24,12); return t; })();
+    const holeTex=mkBreadboardTex(THREE,26,2.0,0.95);
     // 0 — breadboard with red/blue power rails + center channel
     { const g=group(); g.add(plate(2.0,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
       const ch=box(1.9,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
