@@ -1,0 +1,51 @@
+{
+  "schema": "electronics-kb/materials",
+  "version": "1.0.0",
+  "generated": "2026-06-06",
+  "description": "PBR (metallic-roughness) material presets for the real materials used in electronics/robotics builds — so parts look physically plausible. Values follow the metalness=0 (dielectric) / metalness=1 (raw metal) rule, with roughness and base colour from measured PBR references (physicallybased.info, ACES/Unreal guidance). `engine_M` maps each preset to the matching helper in engine.js `M`. metals also list `f0` (measured normal-reflectance, linear RGB) for reference.",
+  "field_guide": {
+    "metalness": "0 for dielectrics (plastic, glass, rubber, PCB), 1 for raw metals. Avoid in-between except thin coatings.",
+    "roughness": "0 = mirror, 1 = fully diffuse. chrome 0-0.05 · painted 0.1-0.3 · dry plastic 0.5-0.7 · rubber/cloth 0.8-1.0.",
+    "base_color_hex": "sRGB albedo. For metals this tints the reflection; for dielectrics keep within sRGB ~50-240 (no pure black/white).",
+    "engine_M": "matching factory in engine.js `M` — use that in build(ctx); this row documents/justifies its values.",
+    "needs_env_map": "metals & glossy dielectrics only read correctly with the scene environment map (engine already sets PMREM RoomEnvironment)."
+  },
+  "presets": [
+    { "id": "aluminum", "name": "Aluminium (brushed)", "metalness": 1.0, "roughness": 0.3, "base_color_hex": "#c8ccd0", "f0_linear": [0.91,0.92,0.92], "engine_M": "alu", "needs_env_map": true, "use": "standoffs, brackets, motor bells, heatsinks", "standardized": true },
+    { "id": "aluminum_polished", "name": "Aluminium (polished)", "metalness": 1.0, "roughness": 0.18, "base_color_hex": "#cfd3d7", "f0_linear": [0.91,0.92,0.92], "engine_M": "alu", "needs_env_map": true, "use": "shiny machined parts", "standardized": true },
+    { "id": "steel", "name": "Steel / stainless", "metalness": 1.0, "roughness": 0.35, "base_color_hex": "#8a8f96", "f0_linear": [0.56,0.57,0.58], "engine_M": "steel", "needs_env_map": true, "use": "shafts, screws, stepper cores", "standardized": true },
+    { "id": "copper", "name": "Copper", "metalness": 1.0, "roughness": 0.3, "base_color_hex": "#c97f4a", "f0_linear": [0.97,0.74,0.62], "engine_M": "copper", "needs_env_map": true, "use": "motor windings, traces, coils", "standardized": true },
+    { "id": "gold", "name": "Gold (ENIG pads/pins)", "metalness": 1.0, "roughness": 0.3, "base_color_hex": "#d8a64a", "f0_linear": [1.0,0.85,0.57], "engine_M": "gold", "needs_env_map": true, "use": "header pins, pads, connector contacts", "standardized": true },
+    { "id": "nickel_shield", "name": "Nickel / RF can", "metalness": 1.0, "roughness": 0.3, "base_color_hex": "#b9bdc4", "f0_linear": [0.66,0.61,0.53], "engine_M": "shield", "needs_env_map": true, "use": "ESP32 metal shield, USB/Ethernet shells", "standardized": true },
+    { "id": "anodized_dark", "name": "Anodised aluminium (dark)", "metalness": 0.9, "roughness": 0.32, "base_color_hex": "#1d2127", "engine_M": "anod", "needs_env_map": true, "use": "motor bells, CNC brackets", "standardized": false },
+    { "id": "abs_black", "name": "ABS plastic (black)", "metalness": 0.0, "roughness": 0.55, "base_color_hex": "#1b1b1f", "engine_M": "dark", "needs_env_map": false, "use": "servo bodies, connector housings, enclosures", "standardized": true },
+    { "id": "abs_white", "name": "ABS plastic (off-white)", "metalness": 0.0, "roughness": 0.5, "base_color_hex": "#e6e7e2", "engine_M": "plastic", "needs_env_map": false, "use": "breadboard, light enclosures", "standardized": true },
+    { "id": "abs_blue", "name": "ABS plastic (blue, SG90)", "metalness": 0.0, "roughness": 0.5, "base_color_hex": "#2b6cff", "engine_M": null, "needs_env_map": false, "use": "SG90 micro-servo body", "standardized": false },
+    { "id": "nylon_connector", "name": "Nylon connector housing", "metalness": 0.0, "roughness": 0.6, "base_color_hex": "#f0f0f0", "engine_M": null, "needs_env_map": false, "use": "JST shells (white), XT60 (yellow #f2c200)", "standardized": true },
+    { "id": "silicone_wire", "name": "Silicone insulation (wire)", "metalness": 0.05, "roughness": 0.38, "base_color_hex": "per wire color code", "engine_M": null, "needs_env_map": false, "use": "all hookup wires — slightly glossy. Colour from wiring.json", "standardized": false },
+    { "id": "rubber", "name": "Rubber (tyre, grommet)", "metalness": 0.0, "roughness": 0.9, "base_color_hex": "#0c0d10", "engine_M": "rubber", "needs_env_map": false, "use": "wheels, anti-vibration grommets, feet", "standardized": true },
+    { "id": "pcb_green", "name": "PCB — FR-4 green soldermask", "metalness": 0.2, "roughness": 0.5, "base_color_hex": "#1f6f54", "engine_M": "pcbFc", "needs_env_map": false, "use": "flight controllers, Raspberry Pi, Arduino", "standardized": true },
+    { "id": "pcb_blue", "name": "PCB — blue soldermask", "metalness": 0.2, "roughness": 0.5, "base_color_hex": "#1b3a6b", "engine_M": "pcbBlue", "needs_env_map": false, "use": "sensor/driver breakouts", "standardized": true },
+    { "id": "pcb_black", "name": "PCB — black soldermask", "metalness": 0.2, "roughness": 0.55, "base_color_hex": "#111317", "engine_M": "pcbBlack", "needs_env_map": false, "use": "dev boards, ESP32", "standardized": true },
+    { "id": "pcb_purple", "name": "PCB — purple (OSH Park)", "metalness": 0.2, "roughness": 0.5, "base_color_hex": "#5b2a86", "engine_M": "pcbPurple", "needs_env_map": false, "use": "BME280 breakout style", "standardized": true },
+    { "id": "ic_epoxy", "name": "IC moulded epoxy (black)", "metalness": 0.3, "roughness": 0.4, "base_color_hex": "#0a0b0e", "engine_M": "chip", "needs_env_map": false, "use": "chips, MOSFETs, ICs — semi-gloss black", "standardized": true },
+    { "id": "glass", "name": "Glass (dark)", "metalness": 0.0, "roughness": 0.06, "base_color_hex": "#05080d", "reflectivity_pct": 4, "engine_M": "glass", "needs_env_map": true, "use": "OLED panel, lens cover — use MeshPhysicalMaterial", "standardized": true },
+    { "id": "led_lens", "name": "LED lens (clear coloured)", "metalness": 0.0, "roughness": 0.12, "transmission": 0.35, "base_color_hex": "#ff3a3a", "emissive_when_on": true, "engine_M": "lens", "needs_env_map": true, "use": "indicator LEDs, NeoPixels (emissive when lit)", "standardized": false },
+    { "id": "ferrite", "name": "Ferrite / magnet", "metalness": 0.3, "roughness": 0.5, "base_color_hex": "#3a3e45", "engine_M": "magnet", "needs_env_map": false, "use": "motor bell magnets, inductor cores", "standardized": false },
+    { "id": "carbon_fiber", "name": "Carbon fibre (twill)", "metalness": 0.25, "roughness": 0.5, "base_color_hex": "#15171c", "engine_M": "carbon", "needs_env_map": true, "use": "drone frames, hexapod body — add a twill weave texture", "standardized": false },
+    { "id": "kapton_ffc", "name": "Kapton / FFC ribbon (amber)", "metalness": 0.1, "roughness": 0.6, "base_color_hex": "#caa46a", "engine_M": "ffc", "needs_env_map": false, "use": "camera ribbon cables", "standardized": true },
+    { "id": "battery_shrink", "name": "LiPo shrink-wrap (gloss)", "metalness": 0.1, "roughness": 0.45, "base_color_hex": "#d23636", "engine_M": "batt", "needs_env_map": true, "use": "LiPo packs — brand colour, slightly glossy", "standardized": false }
+  ],
+  "texture_libraries": [
+    { "name": "physicallybased.info", "url": "https://physicallybased.info/", "use": "measured RGB albedo + PBR values for 50+ real materials — source of truth for the numbers above" },
+    { "name": "ambientCG", "url": "https://ambientcg.com/", "use": "2000+ CC0 PBR texture sets (albedo/normal/roughness) — e.g. brushed metal, carbon weave" },
+    { "name": "Poly Haven", "url": "https://polyhaven.com/textures", "use": "CC0 textures + HDRIs (for environment maps) + models" }
+  ],
+  "sources": [
+    "https://physicallybased.info/",
+    "https://www.chaos.com/blog/understanding-metalness",
+    "https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine",
+    "https://ambientcg.com/",
+    "https://polyhaven.com/textures"
+  ]
+}
