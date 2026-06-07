@@ -756,6 +756,9 @@ const fpvDrone = {
     { const g=group(); g.position.set(0,0.34,0);
       g.add(plate(0.54,0.54,0.045,M.pcbFc(),0.08));
       const mcu=rbox(0.14,0.038,0.14,0.012,M.chip()); mcu.position.set(-0.04,0.042,0.03); g.add(mcu); // STM32F405
+      // laser-etched part marking on the LQFP — the FC's "brain" reads as a real ST MCU, not a black square
+      const mcuTex=mkCanvasTex(THREE,256,256,x=>{ x.clearRect(0,0,256,256); x.textAlign='center'; x.fillStyle='#c4c8cc'; x.font='bold 50px Arial,sans-serif'; x.fillText('STM32',128,120); x.fillStyle='#a2a8ae'; x.font='600 36px Arial,sans-serif'; x.fillText('F405RGT6',128,168); x.beginPath(); x.arc(38,40,8,0,7); x.fillStyle='#8c9298'; x.fill(); });
+      const mcuMark=new THREE.Mesh(new THREE.PlaneGeometry(0.116,0.116), new THREE.MeshStandardMaterial({map:mcuTex,transparent:true,roughness:0.5,metalness:0.0,depthWrite:false})); mcuMark.rotation.x=-Math.PI/2; mcuMark.position.set(-0.04,0.063,0.03); g.add(mcuMark);
       const gyro=rbox(0.07,0.032,0.07,0.008,M.chip()); gyro.position.set(0.13,0.038,-0.09); g.add(gyro); // gyro/accel
       const usb=rbox(0.1,0.05,0.06,0.014,M.cap()); usb.position.set(-0.25,0.028,0); g.add(usb); // USB-C
       for(let i=0;i<8;i++){ const c=box(0.022,0.016,0.034,M.cap()); c.position.set(-0.15+(i%4)*0.1,0.03,(i<4?0.21:-0.21)); g.add(c); }
@@ -902,6 +905,9 @@ const iotSensor = {
       g.add(plate(0.34,0.24,0.04,M.pcbPurple(),0.02));
       const can=cyl(0.045,0.05,0.045,M.shield(),16); can.position.y=0.04; g.add(can);
       const chip=rbox(0.06,0.025,0.06,0.006,M.chip()); chip.position.set(0.08,0.035,0.03); g.add(chip);
+      // white silkscreen part-name on the breakout PCB — matches real GY-BME280 boards (recognizable, not on the tiny die)
+      const bmeTex=mkCanvasTex(THREE,256,80,x=>{ x.clearRect(0,0,256,80); x.fillStyle='#ece6f4'; x.textAlign='center'; x.textBaseline='middle'; x.font='bold 44px Arial,sans-serif'; x.fillText('BME280',128,42); });
+      const bmeMark=new THREE.Mesh(new THREE.PlaneGeometry(0.19,0.06), new THREE.MeshStandardMaterial({map:bmeTex,transparent:true,roughness:0.6,metalness:0.0,depthWrite:false})); bmeMark.rotation.x=-Math.PI/2; bmeMark.position.set(0,0.032,0.082); g.add(bmeMark);
       for(let i=0;i<4;i++){ const p=box(0.024,0.05,0.024,M.gold()); p.position.set(-0.1+i*0.066,0.03,-0.09); g.add(p); }
       part(2,[0.4,0.8,0],g); }
     { const g=group(); g.position.set(0.6,0.18,-0.28);
