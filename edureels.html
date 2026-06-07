@@ -941,6 +941,12 @@ const iotSensor = {
       g.add(plate(0.46,0.3,0.04,M.pcbBlue(),0.02));
       const bezel=rbox(0.42,0.025,0.24,0.01,M.dark()); bezel.position.y=0.03; g.add(bezel);
       const glass=rbox(0.36,0.014,0.18,0.006,M.glass()); glass.position.y=0.045; g.add(glass);
+      // powered SSD1306 readout — emissive so it glows like a real running OLED (and catches the bloom)
+      const oledTex=mkCanvasTex(THREE,256,128,x=>{ x.fillStyle='#050709'; x.fillRect(0,0,256,128); x.fillStyle='#a7f3ff'; x.textBaseline='alphabetic';
+        x.font='bold 46px Menlo,Consolas,monospace'; x.textAlign='left'; x.fillText('23.4°C',14,52);
+        x.font='bold 30px Menlo,Consolas,monospace'; x.fillText('47 %RH',14,94);
+        x.font='bold 26px Menlo,Consolas,monospace'; x.textAlign='right'; x.fillText('1013 hPa',244,118); });
+      const oledScreen=new THREE.Mesh(new THREE.PlaneGeometry(0.31,0.15), new THREE.MeshStandardMaterial({map:oledTex,emissive:0xffffff,emissiveMap:oledTex,emissiveIntensity:1.25,roughness:0.35,metalness:0,transparent:true})); oledScreen.rotation.x=-Math.PI/2; oledScreen.position.y=0.0535; g.add(oledScreen);
       for(let i=0;i<4;i++){ const p=box(0.024,0.05,0.024,M.gold()); p.position.set(-0.12+i*0.08,0.03,0.13); g.add(p); }
       part(3,[0.4,0.8,0],g); }
     // power + I²C bus fan out from 4 ESP32 header pins to both devices (shared bus)
