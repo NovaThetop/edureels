@@ -106,12 +106,16 @@
   .tools button:active { transform:scale(0.9); }
   .label { transition:opacity .25s ease, border-color .2s ease; }
   .topbar .seg i { transition:width .12s linear; }
+  /* subtle cinematic vignette over the 3D (under the UI) — focuses the build, adds depth */
+  .vignette { position:absolute; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(125% 105% at 50% 42%, transparent 52%, rgba(3,4,8,0.34) 100%); }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="reel">
     <div id="stage"></div>
+    <div class="vignette"></div>
     <div class="overlay">
       <div class="scrim top"></div>
       <div class="scrim bot"></div>
