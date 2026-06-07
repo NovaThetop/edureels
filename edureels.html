@@ -50,30 +50,33 @@
   #labels.on .label:hover { border-color:#46e0c0; }
   #back { position:absolute; top:74px; left:16px; display:none; align-items:center; gap:6px; pointer-events:auto;
     background:#0b1016e8; border:1px solid #46e0c066; color:#cdeee6; font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; cursor:pointer; }
-  #wiring { position:absolute; left:14px; right:60px; bottom:74px; max-height:50%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
-    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
-  #wiring.on { opacity:1; visibility:visible; transform:none; }
-  #wiring h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
-  #wiring .row { display:flex; align-items:center; gap:9px; padding:5px 0; font-size:12.5px; color:#e6ecf2; border-bottom:1px solid #ffffff10; line-height:1.3; }
-  #wiring .row .dot { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 5px #0007; }
-  #concepts { position:absolute; left:14px; right:60px; bottom:74px; max-height:52%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
-    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
-  #concepts.on { opacity:1; visibility:visible; transform:none; }
-  #concepts h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
-  #concepts .crow { padding:7px 0; border-bottom:1px solid #ffffff10; }
-  #concepts .crow b { color:#eaf2f7; font-size:13px; }
-  #concepts .crow code { margin-left:8px; color:#46e0c0; font-family:ui-monospace,Menlo,monospace; font-size:11px; background:#46e0c014; padding:1px 6px; border-radius:5px; }
-  #concepts .crow span { display:block; color:#aeb8c2; font-size:11.5px; margin-top:3px; line-height:1.35; }
-  #bom { position:absolute; left:14px; right:60px; bottom:74px; max-height:52%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
-    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
-  #bom.on { opacity:1; visibility:visible; transform:none; }
-  #bom h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
-  #bom .brow { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #ffffff10; font-size:12.5px; }
-  #bom .brow .bn { color:#eaf2f7; flex:1; line-height:1.28; }
-  #bom .brow .bn small { display:block; color:#8b96a2; font-size:10.5px; }
-  #bom .brow .bp { color:#aeb8c2; font-size:11.5px; white-space:nowrap; }
-  #bom .brow a.buy { color:#04110d; background:var(--accent); text-decoration:none; font-weight:700; font-size:11px; padding:4px 10px; border-radius:999px; white-space:nowrap; }
-  #bom .btot { margin-top:9px; color:#cdd5dd; font-size:11.5px; text-align:right; }
+  /* unified bottom sheet — ONE tabbed surface (Wiring / Concepts / Parts), non-modal so the 3D stays visible (UI research) */
+  #sheet { position:absolute; left:0; right:0; bottom:0; max-height:56%; display:flex; flex-direction:column;
+    background:#0a0e14f7; border-top:1px solid #1b2733; border-radius:16px 16px 0 0; padding:8px 14px 18px; pointer-events:auto;
+    opacity:0; visibility:hidden; transform:translateY(101%); transition:transform .26s cubic-bezier(.2,.8,.2,1), opacity .2s ease, visibility .26s; box-shadow:0 -10px 34px #0009; }
+  #sheet.on { opacity:1; visibility:visible; transform:none; }
+  #sheet .grab { width:36px; height:4px; border-radius:2px; background:#ffffff2e; margin:2px auto 9px; flex:none; }
+  #sheet .shead { display:flex; align-items:center; gap:8px; flex:none; margin-bottom:9px; }
+  #sheet .tabs { display:flex; gap:6px; flex:1; min-width:0; }
+  #sheet .tab { background:#ffffff10; border:1px solid #ffffff14; color:#aeb8c2; font:600 12px/1 inherit; padding:8px 11px; border-radius:999px; cursor:pointer; white-space:nowrap; transition:background .15s ease, color .15s ease; }
+  #sheet .tab.on { background:#46e0c01f; border-color:#46e0c055; color:var(--accent); }
+  #sheet #sheetClose { width:30px; height:30px; flex:none; border:none; border-radius:50%; background:#ffffff16; color:#cdd5dd; font-size:14px; cursor:pointer; transition:background .15s; }
+  #sheet #sheetClose:hover { background:#ffffff2e; }
+  #sheet .sbody { overflow-y:auto; }
+  #sheet .pane { display:none; }
+  #sheet .pane.on { display:block; }
+  #sheet .row { display:flex; align-items:center; gap:9px; padding:5px 0; font-size:12.5px; color:#e6ecf2; border-bottom:1px solid #ffffff10; line-height:1.3; }
+  #sheet .row .dot { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 5px #0007; }
+  #sheet .crow { padding:7px 0; border-bottom:1px solid #ffffff10; }
+  #sheet .crow b { color:#eaf2f7; font-size:13px; }
+  #sheet .crow code { margin-left:8px; color:#46e0c0; font-family:ui-monospace,Menlo,monospace; font-size:11px; background:#46e0c014; padding:1px 6px; border-radius:5px; }
+  #sheet .crow span { display:block; color:#aeb8c2; font-size:11.5px; margin-top:3px; line-height:1.35; }
+  #sheet .brow { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #ffffff10; font-size:12.5px; }
+  #sheet .brow .bn { color:#eaf2f7; flex:1; line-height:1.28; }
+  #sheet .brow .bn small { display:block; color:#8b96a2; font-size:10.5px; }
+  #sheet .brow .bp { color:#aeb8c2; font-size:11.5px; white-space:nowrap; }
+  #sheet .brow a.buy { color:#04110d; background:var(--accent); text-decoration:none; font-weight:700; font-size:11px; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  #sheet .btot { margin-top:9px; color:#cdd5dd; font-size:11.5px; text-align:right; }
   /* social-media (Reels/TikTok) chrome */
   .scrim { position:absolute; left:0; right:0; pointer-events:none; }
   .scrim.top { top:0; height:120px; background:linear-gradient(#000000a6,#0000); }
@@ -125,9 +128,22 @@
         <div class="src" id="src"></div>
         <div class="music"><span class="note">♫</span><span class="mtxt" id="mtxt">original audio</span></div>
       </div>
-      <div id="wiring"><h4>⚡ Pin wiring — where connects to where</h4><div id="wirerows"></div></div>
-      <div id="concepts"><h4>💡 Key concepts in this build</h4><div id="conrows"></div></div>
-      <div id="bom"><h4>🛒 Order the parts — bill of materials</h4><div id="bomrows"></div><div class="btot" id="btot"></div></div>
+      <div id="sheet" role="dialog" aria-label="Build details">
+        <div class="grab"></div>
+        <div class="shead">
+          <div class="tabs">
+            <button class="tab on" data-tab="wiring">⚡ Wiring</button>
+            <button class="tab" data-tab="concepts">💡 Concepts</button>
+            <button class="tab" data-tab="bom">🛒 Parts</button>
+          </div>
+          <button id="sheetClose" aria-label="Close details" title="Close">✕</button>
+        </div>
+        <div class="sbody">
+          <div class="pane on" data-pane="wiring"><div id="wirerows"></div></div>
+          <div class="pane" data-pane="concepts"><div id="conrows"></div></div>
+          <div class="pane" data-pane="bom"><div id="bomrows"></div><div class="btot" id="btot"></div></div>
+        </div>
+      </div>
       <div class="actions">
         <div class="act"><div class="av2"><span class="follow">+</span></div></div>
         <button class="act" id="like"><span class="ic">♥</span><b id="likec">24.7k</b></button>
@@ -1466,14 +1482,12 @@ function goBuild(i){
   showHint();
   $('src').innerHTML = 'sources: ' + (def.sources||[]).map(s=>`<a href="${s.url}" target="_blank">${s.name}</a>`).join(' · ');
   $('wirerows').innerHTML = (def.wiring||[]).map(([t,c])=>`<div class="row"><span class="dot" style="background:${c}"></span>${t}</div>`).join('');
-  $('wiring').classList.remove('on');
   $('conrows').innerHTML = (def.concepts||[]).map(c=>`<div class="crow"><b>${c.name}</b>${c.formula?`<code>${c.formula}</code>`:''}<span>${c.detail}</span></div>`).join('');
-  $('concepts').classList.remove('on');
   const bom = def.bom||[];
   $('bomrows').innerHTML = bom.map(([n,v,u,p])=>`<div class="brow"><span class="bn">${n}<small>${v}</small></span><span class="bp">${p||''}</span><a class="buy" href="${u}" target="_blank" rel="noopener">Buy</a></div>`).join('');
   const tot = bom.reduce((s,r)=>s + (parseFloat((r[3]||'').replace(/[^0-9.]/g,''))||0), 0);
   $('btot').textContent = bom.length ? `≈ kit total $${tot.toFixed(0)} · prices approximate, links are vendor searches` : '';
-  $('bom').classList.remove('on');
+  $('sheet').classList.remove('on');
   $('mtxt').textContent = 'original audio · ' + def.handle;
   $('likec').textContent = ['18.2k','11.3k','24.7k','9,204','15.1k'][bi] || '12k';
   buildSegs((def.steps||[]).length - 1);
@@ -1484,7 +1498,7 @@ function goBuild(i){
 
 // navigation
 let wheelAcc=0, wheelT=0;
-addEventListener('wheel', e=>{ if($('wiring').classList.contains('on')||$('concepts').classList.contains('on')||$('bom').classList.contains('on')) return; const now=Date.now(); if(now-wheelT>400) wheelAcc=0; wheelT=now; wheelAcc+=e.deltaY; if(Math.abs(wheelAcc)>200){ const dir=wheelAcc>0?1:-1; wheelAcc=0; goBuild(bi+dir); } }, {passive:true});
+addEventListener('wheel', e=>{ if($('sheet').classList.contains('on')) return; const now=Date.now(); if(now-wheelT>400) wheelAcc=0; wheelT=now; wheelAcc+=e.deltaY; if(Math.abs(wheelAcc)>200){ const dir=wheelAcc>0?1:-1; wheelAcc=0; goBuild(bi+dir); } }, {passive:true});
 addEventListener('keydown', e=>{ if(e.key==='ArrowDown'){e.preventDefault();goBuild(bi+1);} if(e.key==='ArrowUp'){e.preventDefault();goBuild(bi-1);} if(e.key===' '){e.preventDefault();$('play').click();} });
 $('like').onclick=()=>$('like').classList.toggle('on');
 $('save').onclick=()=>$('save').classList.toggle('saved');
@@ -1498,9 +1512,17 @@ $('play').onclick=()=>{ $('play').textContent = engine.togglePlay() ? '❚❚' :
 $('mute').onclick=()=>{ const m=!engine.isMuted(); engine.setMuted(!m); $('mute').textContent = m ? '🔊' : '🔇'; if(m) engine.restart(); };
 $('parts').onclick=()=>{ engine.setPlaying(false); $('play').textContent='▶'; engine.gotoOverview(); };
 $('back').onclick=()=>{ engine.resetView(); };
-$('wirebtn').onclick=()=>{ $('concepts').classList.remove('on'); $('bom').classList.remove('on'); $('wiring').classList.toggle('on'); };
-$('conbtn').onclick=()=>{ $('wiring').classList.remove('on'); $('bom').classList.remove('on'); $('concepts').classList.toggle('on'); };
-$('bombtn').onclick=()=>{ $('wiring').classList.remove('on'); $('concepts').classList.remove('on'); $('bom').classList.toggle('on'); };
+// unified bottom sheet: tool buttons open it to a tab; tabs switch; explicit X / Esc / Back close (accessibility)
+function showTab(tab){ document.querySelectorAll('#sheet .tab').forEach(t=>t.classList.toggle('on', t.dataset.tab===tab));
+  document.querySelectorAll('#sheet .pane').forEach(p=>p.classList.toggle('on', p.dataset.pane===tab)); }
+function openSheet(tab){ if(tab) showTab(tab); $('sheet').classList.add('on'); }
+function closeSheet(){ $('sheet').classList.remove('on'); }
+$('wirebtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='wiring')?closeSheet():openSheet('wiring'); };
+$('conbtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='concepts')?closeSheet():openSheet('concepts'); };
+$('bombtn').onclick=()=>{ const o=$('sheet').classList.contains('on'); (o&&document.querySelector('#sheet .tab.on').dataset.tab==='bom')?closeSheet():openSheet('bom'); };
+$('sheetClose').onclick=closeSheet;
+document.querySelectorAll('#sheet .tab').forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));
+addEventListener('keydown', e=>{ if(e.key==='Escape' && $('sheet').classList.contains('on')){ e.preventDefault(); closeSheet(); } });
 
 // ---- clip export: record ~15s of the current build (3D + burned-in caption) → webm ----
 const composite=document.createElement('canvas'); const cctx=composite.getContext('2d'); let recording=false, rec=null;
