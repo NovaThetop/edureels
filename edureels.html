@@ -1129,15 +1129,12 @@ const buttonLed = {
       part(0,[0,-1.0,0],g); }
     // 1 — USB power module on the left
     { const g=group(); g.position.set(-0.85,0.2,0); const body=rbox(0.24,0.13,0.32,0.03,M.dark()); g.add(body); const port=rbox(0.1,0.06,0.09,0.02,M.cap()); port.position.set(-0.15,-0.01,0); g.add(port); part(1,[-0.9,0.8,0],g); }
-    // 2 — tactile push button (6mm-style: dark square body + round actuator + 4 bent legs)
-    { const g=group(); g.position.set(-0.45,0.2,0);
-      const base=rbox(0.24,0.1,0.24,0.03,mat(0x16181c,0.6,0.2)); g.add(base);
-      const seam=box(0.245,0.012,0.245,mat(0x05060a,0.5)); seam.position.y=0.018; g.add(seam);
-      const cap=cyl(0.058,0.062,0.06,mat(0x4a4e55,0.4,0.3),20); cap.position.y=0.078; g.add(cap);
-      const capTop=cyl(0.05,0.058,0.012,mat(0x6b7077,0.35,0.4),20); capTop.position.y=0.112; g.add(capTop);
-      for(const sx of [-1,1]) for(const sz of [-1,1]){ const knee=box(0.022,0.03,0.03,M.alu()); knee.position.set(sx*0.12,-0.03,sz*0.082); g.add(knee);
-        const foot=box(0.018,0.07,0.022,M.steel()); foot.position.set(sx*0.135,-0.07,sz*0.082); g.add(foot); }
-      part(2,[0,0.8,0],g); }
+    // 2 — real CAD 6mm THT tactile push button (antmicro TE 1825027-1); procedural button is the fallback
+    ctx.model(2,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/sw-1-1825027-1-tht/SW_1-1825027-1_THT.gltf',
+      { pos:[-0.45,0.12,0], scale:0.03, center:true, from:[0,0.8,0], emi:1.0, fallback:gg=>{
+        const base=rbox(0.24,0.1,0.24,0.03,mat(0x16181c,0.6,0.2)); base.position.y=0.08; gg.add(base);
+        const cap=cyl(0.058,0.062,0.06,mat(0x4a4e55,0.4,0.3),20); cap.position.y=0.158; gg.add(cap);
+        const capTop=cyl(0.05,0.058,0.012,mat(0x6b7077,0.35,0.4),20); capTop.position.y=0.192; gg.add(capTop); } });
     // 3 — 220Ω current-limiting resistor (color bands computed from value via KB)
     { const g=makeResistor(ctx,220,0.3,0.048); g.position.set(-0.02,0.18,0.12); part(3,[0,0.8,0],g); }
     // 4 — the LED (clear-red dome, long anode / short cathode legs)
