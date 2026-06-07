@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EduReels — FPV Build (desktop)</title>
+<style>
+  :root { --accent:#46e0c0; --line:#1b2330; --panel:#0b0e14; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; }
+  body { display:flex; height:100vh; background:#070810; color:#e7eef5;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+
+  /* sidebar */
+  #sidebar { width:300px; flex:none; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  #sidebar header { padding:20px 20px 16px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; }
+  .brand .dot { width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#46e0c0,#3a7bd5); flex:none; }
+  .sub { font-size:12px; color:#8b97a6; margin-top:8px; line-height:1.4; }
+  .sub b { color:#cdd6df; font-weight:600; }
+  #steps { flex:1; overflow:auto; padding:10px; }
+  .group { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:#5c6775; padding:12px 12px 6px; }
+  .stepitem { display:flex; gap:11px; padding:9px 12px; border-radius:9px; cursor:pointer; font-size:13px; color:#aeb9c6; align-items:baseline; transition:background .12s; }
+  .stepitem:hover { background:#121826; }
+  .stepitem.active { background:#13261f; color:#eafff7; }
+  .stepitem .n { color:var(--accent); font-weight:700; width:18px; flex:none; font-size:12px; }
+  #sidebar footer { padding:14px 20px; border-top:1px solid var(--line); font-size:11px; color:#67727f; line-height:1.5; }
+  #sidebar footer a { color:#7fb0c8; text-decoration:none; }
+
+  /* stage */
+  #main { flex:1; position:relative; overflow:hidden; background:radial-gradient(110% 90% at 50% 12%, #14202c 0%, #070810 72%); }
+  #stage { position:absolute; inset:0; }
+  #topbar { position:absolute; left:0; right:0; top:0; height:3px; background:#ffffff14; }
+  #topbar i { display:block; height:100%; width:0%; background:var(--accent); transition:width .1s linear; }
+  .hint { position:absolute; top:16px; left:22px; color:#6b7682; font-size:12px; }
+  .badge { position:absolute; top:14px; right:22px; background:#46e0c01a; color:var(--accent);
+    border:1px solid #46e0c055; padding:5px 11px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.03em; }
+
+  /* labels (over the stage) */
+  #leaders { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity .35s; }
+  #leaders.on { opacity:1; }
+  #leaders line { stroke:#46e0c0; stroke-width:1; opacity:.6; }
+  #leaders circle { fill:#46e0c0; }
+  #labels { position:absolute; inset:0; opacity:0; transition:opacity .35s; pointer-events:none; }
+  #labels.on { opacity:1; }
+  .label { position:absolute; transform:translate(-50%,-50%); background:#0b1016e0; border:1px solid #46e0c055;
+    color:#eaf2f7; font-size:11px; line-height:1.3; padding:6px 9px; border-radius:8px; max-width:160px; }
+  .label b { color:var(--accent); display:block; font-size:11px; margin-bottom:2px; }
+
+  /* caption + transport */
+  #captionbar { position:absolute; left:24px; right:24px; bottom:22px; display:flex; gap:18px; align-items:center;
+    background:#0b0e14cc; border:1px solid var(--line); border-radius:14px; padding:14px 18px; backdrop-filter:blur(8px); }
+  #ctext { flex:1; min-width:0; }
+  #cnum { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  #ctitle { font-size:18px; font-weight:700; margin-top:3px; }
+  #cdesc { font-size:13px; color:#cdd6df; margin-top:5px; line-height:1.45; }
+  .warn { color:#ffd36b; }
+  .transport { display:flex; gap:10px; flex:none; }
+  .transport button { width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:#10151f; color:#fff; font-size:16px; cursor:pointer; transition:background .12s; }
+  .transport button:hover { background:#1a2230; }
+  .transport .play { background:var(--accent); color:#062019; border-color:transparent; }
+</style>
+</head>
+<body>
+  <aside id="sidebar">
+    <header>
+      <div class="brand"><span class="dot"></span>EduReels</div>
+      <div class="sub"><b>FPV Drone — 5″ freestyle build</b><br>SpeedyBee F405 V3 · analog · sourced &amp; cutaway</div>
+    </header>
+    <div id="steps"></div>
+    <footer>Specs &amp; pinout sourced from SpeedyBee + ExpressLRS docs.<br>Geometry stylized · verify your board revision.</footer>
+  </aside>
+
+  <main id="main">
+    <div id="stage"></div>
+    <svg id="leaders"></svg>
+    <div id="labels"></div>
+    <div id="topbar"><i id="topfill"></i></div>
+    <div class="hint">drag to rotate · scroll to zoom · ← → to step</div>
+    <div class="badge">real specs · cutaway 3D</div>
+    <div id="captionbar">
+      <div id="ctext">
+        <div id="cnum">Step 1 · assembly</div>
+        <div id="ctitle">Frame</div>
+        <div id="cdesc"></div>
+      </div>
+      <div class="transport">
+        <button id="prev" title="previous (←)">‹</button>
+        <button id="play" class="play" title="play / pause">❚❚</button>
+        <button id="next" title="next (→)">›</button>
+      </div>
+    </div>
+  </main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import { createBuild } from './scene.js';
+
+const stage = document.getElementById('stage');
+const stepsEl = document.getElementById('steps');
+const cnum = document.getElementById('cnum'), ctitle = document.getElementById('ctitle'), cdesc = document.getElementById('cdesc');
+const topfill = document.getElementById('topfill');
+
+const build = createBuild({
+  mountEl: stage,
+  labelsEl: document.getElementById('labels'),
+  leadersEl: document.getElementById('leaders'),
+  onStep: (info) => {
+    cnum.textContent = info.num; ctitle.textContent = info.title; cdesc.innerHTML = info.descHtml;
+    [...stepsEl.querySelectorAll('.stepitem')].forEach((el,i)=> el.classList.toggle('active', i===info.index));
+    const active = stepsEl.querySelector('.stepitem.active'); if(active) active.scrollIntoView({block:'nearest'});
+  },
+  onProgress: (i, e, total) => { topfill.style.width = ((i + (i<total-1?e:1)) / (total-1) * 100) + '%'; },
+});
+window.__view = build.view;
+
+// build the step list (grouped: assembly / wiring / overview)
+build.steps.forEach((title, i) => {
+  if (i===0) stepsEl.insertAdjacentHTML('beforeend', '<div class="group">Assembly</div>');
+  if (i===8) stepsEl.insertAdjacentHTML('beforeend', '<div class="group">Wiring</div>');
+  if (i===build.total-1) stepsEl.insertAdjacentHTML('beforeend', '<div class="group">Review</div>');
+  const el = document.createElement('div'); el.className='stepitem';
+  el.innerHTML = `<span class="n">${i<build.total-1?i+1:'✓'}</span><span>${title}</span>`;
+  el.onclick = () => { build.setPlaying(false); document.getElementById('play').textContent='▶'; build.setStep(i); };
+  stepsEl.appendChild(el);
+});
+
+const playBtn = document.getElementById('play');
+document.getElementById('prev').onclick = () => { build.setPlaying(false); playBtn.textContent='▶'; build.prev(); };
+document.getElementById('next').onclick = () => { build.setPlaying(false); playBtn.textContent='▶'; build.next(); };
+playBtn.onclick = () => { playBtn.textContent = build.togglePlay() ? '❚❚' : '▶'; };
+addEventListener('keydown', e => {
+  if (e.key==='ArrowRight'){ build.setPlaying(false); playBtn.textContent='▶'; build.next(); }
+  if (e.key==='ArrowLeft'){ build.setPlaying(false); playBtn.textContent='▶'; build.prev(); }
+  if (e.key===' '){ e.preventDefault(); playBtn.textContent = build.togglePlay() ? '❚❚' : '▶'; }
+});
+</script>
+</body>
+</html>

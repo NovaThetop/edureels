@@ -1,0 +1,117 @@
+{
+  "schema": "electronics-kb/ee_fundamentals",
+  "version": "1.0.0",
+  "generated": "2026-06-06",
+  "description": "Foundational electronics-engineering reference: SI units, core laws/formulas, the IEC resistor color code, passive/active component primers, signal types, and power concepts. All entries here are standardized/textbook facts.",
+  "units": [
+    { "quantity": "Voltage", "symbol": "V", "unit": "volt", "unit_symbol": "V", "note": "electric potential difference" },
+    { "quantity": "Current", "symbol": "I", "unit": "ampere", "unit_symbol": "A", "note": "rate of charge flow" },
+    { "quantity": "Resistance", "symbol": "R", "unit": "ohm", "unit_symbol": "Ω", "note": "opposition to current" },
+    { "quantity": "Power", "symbol": "P", "unit": "watt", "unit_symbol": "W", "note": "energy per unit time" },
+    { "quantity": "Capacitance", "symbol": "C", "unit": "farad", "unit_symbol": "F", "note": "charge stored per volt" },
+    { "quantity": "Inductance", "symbol": "L", "unit": "henry", "unit_symbol": "H", "note": "opposition to change in current" },
+    { "quantity": "Charge", "symbol": "Q", "unit": "coulomb", "unit_symbol": "C", "note": "quantity of electricity" },
+    { "quantity": "Frequency", "symbol": "f", "unit": "hertz", "unit_symbol": "Hz", "note": "cycles per second" },
+    { "quantity": "Energy", "symbol": "E", "unit": "joule", "unit_symbol": "J", "note": "capacity to do work" }
+  ],
+  "si_prefixes": [
+    { "name": "pico", "symbol": "p", "factor": 1e-12 },
+    { "name": "nano", "symbol": "n", "factor": 1e-9 },
+    { "name": "micro", "symbol": "u", "factor": 1e-6 },
+    { "name": "milli", "symbol": "m", "factor": 1e-3 },
+    { "name": "kilo", "symbol": "k", "factor": 1e3 },
+    { "name": "mega", "symbol": "M", "factor": 1e6 },
+    { "name": "giga", "symbol": "G", "factor": 1e9 }
+  ],
+  "laws": [
+    { "id": "ohms_law", "name": "Ohm's Law", "formula": "V = I * R", "rearranged": ["I = V / R", "R = V / I"], "description": "Voltage across a resistor equals current times resistance." },
+    { "id": "power", "name": "Electrical Power", "formula": "P = V * I", "rearranged": ["P = I^2 * R", "P = V^2 / R"], "description": "Power dissipated or delivered." },
+    { "id": "series_resistance", "name": "Resistors in Series", "formula": "Rtot = R1 + R2 + ... + Rn", "description": "Series resistances add." },
+    { "id": "parallel_resistance", "name": "Resistors in Parallel", "formula": "1/Rtot = 1/R1 + 1/R2 + ... + 1/Rn", "description": "Parallel resistance is always less than the smallest branch." },
+    { "id": "series_capacitance", "name": "Capacitors in Series", "formula": "1/Ctot = 1/C1 + 1/C2 + ... + 1/Cn", "description": "Series capacitance behaves like parallel resistance." },
+    { "id": "parallel_capacitance", "name": "Capacitors in Parallel", "formula": "Ctot = C1 + C2 + ... + Cn", "description": "Parallel capacitances add." },
+    { "id": "voltage_divider", "name": "Voltage Divider", "formula": "Vout = Vin * R2 / (R1 + R2)", "description": "Output tapped between two series resistors." },
+    { "id": "kcl", "name": "Kirchhoff's Current Law", "formula": "sum(I_in) = sum(I_out)", "description": "Current into a node equals current out." },
+    { "id": "kvl", "name": "Kirchhoff's Voltage Law", "formula": "sum(V_around_loop) = 0", "description": "Voltages around any closed loop sum to zero." },
+    { "id": "rc_time_constant", "name": "RC Time Constant", "formula": "tau = R * C", "description": "Time to charge to ~63% of final voltage." },
+    { "id": "cap_energy", "name": "Capacitor Energy", "formula": "E = 0.5 * C * V^2", "description": "Energy stored in a capacitor." },
+    { "id": "ind_energy", "name": "Inductor Energy", "formula": "E = 0.5 * L * I^2", "description": "Energy stored in an inductor's magnetic field." }
+  ],
+  "resistor_color_code": {
+    "standard": "IEC 60062",
+    "digits": [
+      { "color": "black", "value": 0, "hex": "#000000" },
+      { "color": "brown", "value": 1, "hex": "#7b3f00" },
+      { "color": "red", "value": 2, "hex": "#e23b2e" },
+      { "color": "orange", "value": 3, "hex": "#ff7f0e" },
+      { "color": "yellow", "value": 4, "hex": "#f2c200" },
+      { "color": "green", "value": 5, "hex": "#2e8b3d" },
+      { "color": "blue", "value": 6, "hex": "#2f7fd1" },
+      { "color": "violet", "value": 7, "hex": "#7d4ec2" },
+      { "color": "grey", "value": 8, "hex": "#808080" },
+      { "color": "white", "value": 9, "hex": "#f5f5f5" }
+    ],
+    "multipliers": [
+      { "color": "black", "multiplier": 1 },
+      { "color": "brown", "multiplier": 10 },
+      { "color": "red", "multiplier": 100 },
+      { "color": "orange", "multiplier": 1000 },
+      { "color": "yellow", "multiplier": 10000 },
+      { "color": "green", "multiplier": 100000 },
+      { "color": "blue", "multiplier": 1000000 },
+      { "color": "gold", "multiplier": 0.1 },
+      { "color": "silver", "multiplier": 0.01 }
+    ],
+    "tolerances": [
+      { "color": "brown", "tolerance_pct": 1 },
+      { "color": "red", "tolerance_pct": 2 },
+      { "color": "green", "tolerance_pct": 0.5 },
+      { "color": "blue", "tolerance_pct": 0.25 },
+      { "color": "violet", "tolerance_pct": 0.1 },
+      { "color": "gold", "tolerance_pct": 5 },
+      { "color": "silver", "tolerance_pct": 10 },
+      { "color": "none", "tolerance_pct": 20 }
+    ],
+    "read_example": "4-band: band1=digit, band2=digit, band3=multiplier, band4=tolerance. Yellow-Violet-Red-Gold = 47 x 100 = 4700 ohm +/-5%."
+  },
+  "passive_components": [
+    { "id": "resistor", "symbol": "R", "unit": "ohm", "function": "Limits current / sets voltage", "schematic": "zigzag or rectangle", "polarized": false },
+    { "id": "capacitor", "symbol": "C", "unit": "farad", "function": "Stores charge, blocks DC / passes AC, smooths/decouples supply", "schematic": "two parallel lines (one curved if polarized)", "polarized": "electrolytic yes, ceramic no" },
+    { "id": "inductor", "symbol": "L", "unit": "henry", "function": "Stores energy in magnetic field, resists current change, filtering", "schematic": "series of loops", "polarized": false },
+    { "id": "diode", "symbol": "D", "unit": "-", "function": "One-way current (rectification, protection)", "schematic": "triangle + bar (cathode)", "polarized": true },
+    { "id": "led", "symbol": "D", "unit": "-", "function": "Light-emitting diode; needs current-limiting resistor", "schematic": "diode with arrows", "polarized": true },
+    { "id": "transformer", "symbol": "T", "unit": "-", "function": "Couples AC between windings, changes voltage", "schematic": "two coils with core lines", "polarized": false }
+  ],
+  "active_components": [
+    { "id": "bjt", "name": "Bipolar Junction Transistor", "terminals": ["base", "collector", "emitter"], "function": "Current-controlled switch/amplifier", "types": ["NPN", "PNP"] },
+    { "id": "mosfet", "name": "MOSFET", "terminals": ["gate", "drain", "source"], "function": "Voltage-controlled switch/amplifier; drives motors/power", "types": ["N-channel", "P-channel"] },
+    { "id": "voltage_regulator", "name": "Voltage Regulator / BEC", "function": "Produces a stable lower voltage (e.g. 5V/3.3V) from a higher input", "types": ["linear (LDO)", "switching (buck/boost)"] },
+    { "id": "ic", "name": "Integrated Circuit", "function": "Packaged circuit (MCU, op-amp, sensor, driver)", "packages": ["DIP", "SOIC", "QFP", "QFN", "BGA", "LGA"] }
+  ],
+  "signal_types": [
+    { "id": "analog", "description": "Continuous voltage representing a value (e.g. sensor output, composite video)." },
+    { "id": "digital", "description": "Discrete HIGH/LOW logic levels (e.g. 3.3V/0V)." },
+    { "id": "pwm", "description": "Pulse-width modulation: duty cycle encodes a value; drives motors/LEDs/servos." },
+    { "id": "differential", "description": "Two complementary lines (e.g. USB D+/D-, CAN) for noise immunity." }
+  ],
+  "power_concepts": [
+    { "id": "battery_capacity", "term": "Capacity (mAh / Ah)", "meaning": "Charge a pack can deliver; 1000mAh at 1A lasts ~1 hour (ideal)." },
+    { "id": "c_rating", "term": "C-rating", "meaning": "Max discharge as a multiple of capacity. Max current (A) = capacity(Ah) x C." },
+    { "id": "cell_count", "term": "S-count (series cells)", "meaning": "Number of LiPo cells in series; sets pack voltage. Nominal 3.7V, full 4.2V per cell." },
+    { "id": "bec", "term": "BEC / UBEC", "meaning": "Regulator providing 5V/9V rails to electronics from the battery." },
+    { "id": "decoupling", "term": "Decoupling / bulk capacitor", "meaning": "Cap across the supply that absorbs voltage spikes/ripple (low-ESR cap on ESC)." }
+  ],
+  "common_protocols": [
+    { "id": "i2c", "wires": 2, "type": "synchronous, addressed bus", "use": "sensors, displays" },
+    { "id": "spi", "wires": "3 + 1 CS/device", "type": "synchronous, fast", "use": "displays, flash, ADCs" },
+    { "id": "uart", "wires": 2, "type": "asynchronous serial", "use": "GPS, telemetry, modules" },
+    { "id": "pwm", "wires": 1, "type": "timing-based", "use": "servos, LEDs, legacy ESC" },
+    { "id": "dshot", "wires": 1, "type": "digital motor protocol", "use": "FC to ESC in drones" }
+  ],
+  "sources": [
+    "https://eepower.com/resistor-guide/resistor-standards-and-codes/resistor-color-code/",
+    "https://www.digikey.com/en/resources/conversion-calculators/conversion-calculator-resistor-color-code",
+    "https://lastminuteengineers.com/category/electronics/basic-electronics/",
+    "https://cvrp.edu.in/wp-content/uploads/2024/06/FUNDAMENTALS-OF-ELECTRONICS-ENGINEERING_S.PATRA-_1ST-YEAR.pdf"
+  ]
+}

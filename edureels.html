@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>EduReels — learn builds by scrolling (single file)</title>
+<style>
+  :root { --accent:#46e0c0; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; background:#05060a; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  #app { height:100vh; display:flex; align-items:center; justify-content:center; }
+  #reel { position:relative; height:100vh; aspect-ratio:9/16; max-width:100vw;
+    background:radial-gradient(120% 80% at 50% 16%, #16202b 0%, #070810 70%); overflow:hidden; box-shadow:0 0 80px #000a; touch-action:none; }
+  #stage { position:absolute; inset:0; }
+  .overlay { position:absolute; inset:0; pointer-events:none; }
+  #leaders { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; opacity:0; transition:opacity .35s; }
+  #leaders.on { opacity:1; }
+  #leaders line { stroke:#46e0c0; stroke-width:1; opacity:.6; }
+  #leaders circle { fill:#46e0c0; }
+  #labels { position:absolute; inset:0; opacity:0; transition:opacity .35s; }
+  #labels.on { opacity:1; }
+  .label { position:absolute; transform:translate(-50%,-50%); background:#0b1016de; border:1px solid #46e0c055;
+    color:#eaf2f7; font-size:10px; line-height:1.28; padding:5px 8px; border-radius:8px; max-width:128px; }
+  .label b { color:var(--accent); display:block; font-size:10px; margin-bottom:1px; }
+  .topbar { position:absolute; top:0; left:0; right:0; display:flex; gap:3px; padding:14px 14px 0; }
+  .topbar .seg { flex:1; height:3px; border-radius:2px; background:#ffffff2e; overflow:hidden; }
+  .topbar .seg i { display:block; height:100%; width:0%; background:#fff; }
+  .handle { position:absolute; top:30px; left:16px; display:flex; gap:10px; align-items:center; }
+  .handle .av { width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#46e0c0,#3a7bd5); flex:none; }
+  .handle .who { color:#fff; font-weight:600; font-size:14px; line-height:1.2; }
+  .handle .who small { display:block; color:#aeb8c2; font-weight:400; font-size:11px; }
+  .badge { position:absolute; top:36px; right:14px; background:#46e0c01f; color:var(--accent);
+    border:1px solid #46e0c055; padding:4px 9px; border-radius:999px; font-size:9px; font-weight:700; }
+  .caption { position:absolute; left:16px; right:62px; bottom:74px; }
+  .cnum { color:var(--accent); font-weight:700; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .ctitle { color:#fff; font-size:20px; font-weight:700; margin-top:4px; line-height:1.18; text-shadow:0 2px 14px #000c; }
+  .cdesc { color:#e3e9ef; font-size:13px; margin-top:6px; line-height:1.4; text-shadow:0 2px 14px #000c; }
+  .warn { color:#ffd36b; }
+  .src { color:#7e8b99; font-size:10px; margin-top:7px; }
+  .src a { color:#7fb0c8; text-decoration:none; }
+  .rail { position:absolute; right:12px; bottom:96px; display:flex; flex-direction:column; gap:14px; align-items:center; pointer-events:auto; }
+  .rail button { width:42px; height:42px; border-radius:50%; border:none; background:#ffffff1c; color:#fff; font-size:17px; cursor:pointer; }
+  .rail button:hover { background:#ffffff33; }
+  .dots { position:absolute; right:14px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:7px; }
+  .dots .d { width:6px; height:6px; border-radius:50%; background:#ffffff33; }
+  .dots .d.on { background:var(--accent); height:18px; border-radius:3px; }
+  .hint { position:absolute; bottom:16px; left:0; right:0; text-align:center; color:#7e8896; font-size:11px; }
+  #labels .label { pointer-events:none; }
+  #labels.on .label { pointer-events:auto; cursor:zoom-in; }
+  #labels.on .label:hover { border-color:#46e0c0; }
+  #back { position:absolute; top:74px; left:16px; display:none; align-items:center; gap:6px; pointer-events:auto;
+    background:#0b1016e8; border:1px solid #46e0c066; color:#cdeee6; font-size:12px; font-weight:600; padding:7px 12px; border-radius:999px; cursor:pointer; }
+  #wiring { position:absolute; left:14px; right:60px; bottom:74px; max-height:50%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
+    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
+  #wiring.on { opacity:1; visibility:visible; transform:none; }
+  #wiring h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
+  #wiring .row { display:flex; align-items:center; gap:9px; padding:5px 0; font-size:12.5px; color:#e6ecf2; border-bottom:1px solid #ffffff10; line-height:1.3; }
+  #wiring .row .dot { width:9px; height:9px; border-radius:50%; flex:none; box-shadow:0 0 5px #0007; }
+  #concepts { position:absolute; left:14px; right:60px; bottom:74px; max-height:52%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
+    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
+  #concepts.on { opacity:1; visibility:visible; transform:none; }
+  #concepts h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
+  #concepts .crow { padding:7px 0; border-bottom:1px solid #ffffff10; }
+  #concepts .crow b { color:#eaf2f7; font-size:13px; }
+  #concepts .crow code { margin-left:8px; color:#46e0c0; font-family:ui-monospace,Menlo,monospace; font-size:11px; background:#46e0c014; padding:1px 6px; border-radius:5px; }
+  #concepts .crow span { display:block; color:#aeb8c2; font-size:11.5px; margin-top:3px; line-height:1.35; }
+  #bom { position:absolute; left:14px; right:60px; bottom:74px; max-height:52%; overflow-y:auto; opacity:0; visibility:hidden; transform:translateY(10px);
+    background:#0a0e14f4; border:1px solid #1b2733; border-radius:14px; padding:12px 14px; pointer-events:auto; transition:opacity .22s ease, transform .22s ease, visibility .22s; }
+  #bom.on { opacity:1; visibility:visible; transform:none; }
+  #bom h4 { color:var(--accent); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; margin:0 0 8px; }
+  #bom .brow { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #ffffff10; font-size:12.5px; }
+  #bom .brow .bn { color:#eaf2f7; flex:1; line-height:1.28; }
+  #bom .brow .bn small { display:block; color:#8b96a2; font-size:10.5px; }
+  #bom .brow .bp { color:#aeb8c2; font-size:11.5px; white-space:nowrap; }
+  #bom .brow a.buy { color:#04110d; background:var(--accent); text-decoration:none; font-weight:700; font-size:11px; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  #bom .btot { margin-top:9px; color:#cdd5dd; font-size:11.5px; text-align:right; }
+  /* social-media (Reels/TikTok) chrome */
+  .scrim { position:absolute; left:0; right:0; pointer-events:none; }
+  .scrim.top { top:0; height:120px; background:linear-gradient(#000000a6,#0000); }
+  .scrim.bot { bottom:0; height:240px; background:linear-gradient(#0000,#000000cc); }
+  .actions { position:absolute; right:10px; bottom:150px; display:flex; flex-direction:column; gap:16px; align-items:center; pointer-events:auto; }
+  .actions .act { background:none; border:none; color:#fff; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; font-family:inherit; }
+  .actions .act .ic { width:46px; height:46px; border-radius:50%; background:#ffffff24; display:flex; align-items:center; justify-content:center; font-size:21px; transition:transform .12s; }
+  .actions .act:active .ic { transform:scale(0.88); }
+  .actions .act b { font-size:11px; font-weight:600; }
+  .actions .act.on .ic { color:#ff4d6d; background:#ff4d6d22; }
+  .actions .act.saved .ic { color:#ffd36b; background:#ffd36b22; }
+  .av2 { position:relative; width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#46e0c0,#3a7bd5); border:2px solid #fff; }
+  .follow { position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); width:19px; height:19px; border-radius:50%; background:#ff3b5c; color:#fff; font-size:14px; font-weight:700; line-height:17px; text-align:center; }
+  .disc { width:44px; height:44px; border-radius:50%; background:radial-gradient(circle, #2a2a2a 24%, #0d0d0d 27%, #2a2a2a 58%, #0a0a0a 60%); border:3px solid #181818; animation:spin 4s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .tools { position:absolute; right:14px; top:92px; display:flex; flex-direction:column; gap:9px; align-items:center; pointer-events:auto; }
+  .tools button { width:38px; height:38px; border-radius:50%; border:none; background:#0b1016b8; color:#fff; font-size:15px; cursor:pointer; }
+  .tools button:hover { background:#1b2536d8; }
+  .music { display:flex; align-items:center; gap:8px; margin-top:10px; color:#e6ecf2; font-size:12px; font-weight:500; }
+  .music .note { display:inline-block; animation:spin 3s linear infinite; }
+  #labels.focusing .label:not(.active) { opacity:0.18; }
+  #labels .label.active { border-color:#46e0c0; box-shadow:0 0 12px #46e0c055; }
+  /* smoothness + simplicity */
+  @keyframes capin { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+  #hint { transition:opacity .6s ease; }
+  .tools button { transition:background .18s ease, transform .12s ease; border:1px solid #ffffff12; }
+  .tools button:active { transform:scale(0.9); }
+  .label { transition:opacity .25s ease, border-color .2s ease; }
+  .topbar .seg i { transition:width .12s linear; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="reel">
+    <div id="stage"></div>
+    <div class="overlay">
+      <div class="scrim top"></div>
+      <div class="scrim bot"></div>
+      <svg id="leaders"></svg>
+      <div id="labels"></div>
+      <div class="topbar" id="topbar"></div>
+      <div class="handle"><div class="av"></div><div class="who" id="who">@build.fpv<small id="sub">…</small></div></div>
+      <button id="back">‹ all parts</button>
+      <div class="dots" id="dots"></div>
+      <div class="caption" id="cap">
+        <div class="cnum" id="cnum">Step 1</div>
+        <div class="ctitle" id="ctitle">…</div>
+        <div class="cdesc" id="cdesc"></div>
+        <div class="src" id="src"></div>
+        <div class="music"><span class="note">♫</span><span class="mtxt" id="mtxt">original audio</span></div>
+      </div>
+      <div id="wiring"><h4>⚡ Pin wiring — where connects to where</h4><div id="wirerows"></div></div>
+      <div id="concepts"><h4>💡 Key concepts in this build</h4><div id="conrows"></div></div>
+      <div id="bom"><h4>🛒 Order the parts — bill of materials</h4><div id="bomrows"></div><div class="btot" id="btot"></div></div>
+      <div class="actions">
+        <div class="act"><div class="av2"><span class="follow">+</span></div></div>
+        <button class="act" id="like"><span class="ic">♥</span><b id="likec">24.7k</b></button>
+        <button class="act" id="comment"><span class="ic">💬</span><b>312</b></button>
+        <button class="act" id="share"><span class="ic">↪</span><b>Share</b></button>
+        <button class="act" id="save"><span class="ic">🔖</span><b>Save</b></button>
+        <div class="disc"></div>
+      </div>
+      <div class="tools">
+        <button id="play" title="play / pause">❚❚</button>
+        <button id="parts" title="explore parts — tap a label to zoom">🏷</button>
+        <button id="wirebtn" title="pin wiring — where to where">⚡</button>
+        <button id="conbtn" title="key concepts">💡</button>
+        <button id="bombtn" title="order the parts — bill of materials">🛒</button>
+        <button id="mute" title="sound on/off">🔇</button>
+        <button id="rec" title="record ~15s clip">⏺</button>
+      </div>
+      <div class="hint" id="hint">tap a label to zoom · swipe ↑↓ for next build · drag to rotate</div>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ===== baked-in knowledge base (data/electronics-kb/*.json) =====
+// AUTO-GENERATED from data/electronics-kb/*.json by gen_kb.py — do not edit by hand.
+// Edit the JSON (the source of truth), then re-run gen_kb.py (or build_bundle.py).
+
+const COMPONENTS = {"esp32-wroom-32-devkit-v1": {"id": "esp32-wroom-32-devkit-v1", "name": "ESP32-WROOM-32 (DevKit V1, 30-pin)", "category": "mcu", "aliases": ["ESP32", "ESP32-WROOM", "ESP32 DevKit V1", "ESP-WROOM-32"], "summary": "Dual-core 240 MHz MCU module with Wi-Fi 802.11 b/g/n + Bluetooth/BLE. The 30-pin DevKit V1 breaks out 25 usable GPIO plus power, with USB-to-serial and a 3.3 V regulator on board.", "specs": {"core": "Xtensa LX6 dual-core", "clock_max_mhz": 240, "logic_voltage_v": 3.3, "vin_input_v": "5 (USB or VIN pin)", "regulator_3v3_max_ma": 600, "gpio_total": 48, "gpio_broken_out": 25, "adc": "2x 12-bit SAR, 15 channels (0-3.3V)", "dac": "2x 8-bit (GPIO25, GPIO26)", "flash_typical_mb": 4, "wifi": "802.11 b/g/n 2.4GHz", "bluetooth": "Classic + BLE"}, "interfaces": {"i2c": {"buses": 2, "default_sda_gpio": 21, "default_scl_gpio": 22, "max_clock_mhz": 3.4, "note": "Any GPIO can be remapped to I2C."}, "spi": {"usable_buses": ["VSPI", "HSPI"], "vspi_default": {"sck": 18, "miso": 19, "mosi": 23, "cs": 5}, "max_clock_mhz": 80}, "uart": {"ports": 3, "uart0": "GPIO1 TX / GPIO3 RX (USB, flashing)", "uart2_safe": "GPIO17 TX / GPIO16 RX"}}, "pins": [{"name": "3V3", "type": "power", "function": "3.3V regulated output", "notes": "Powers 3.3V peripherals"}, {"name": "VIN", "type": "power", "function": "5V input", "notes": "Direct supply when not on USB"}, {"name": "GND", "type": "ground", "function": "Common ground", "notes": "Multiple GND pins"}, {"name": "EN", "type": "signal", "function": "Chip enable / reset", "notes": "Active high; reset button pulls low"}, {"name": "GPIO21", "type": "bus", "function": "Default I2C SDA", "notes": "Data line"}, {"name": "GPIO22", "type": "bus", "function": "Default I2C SCL", "notes": "Clock line"}, {"name": "GPIO18", "type": "bus", "function": "VSPI SCK", "notes": "SPI clock"}, {"name": "GPIO19", "type": "bus", "function": "VSPI MISO", "notes": "SPI data in"}, {"name": "GPIO23", "type": "bus", "function": "VSPI MOSI", "notes": "SPI data out"}, {"name": "GPIO5", "type": "bus", "function": "VSPI CS", "notes": "Strapping pin; must be HIGH at boot"}, {"name": "GPIO25", "type": "gpio", "function": "DAC1 / ADC2", "notes": "True analog out"}, {"name": "GPIO26", "type": "gpio", "function": "DAC2 / ADC2", "notes": "True analog out"}, {"name": "GPIO34", "type": "gpio", "function": "Input-only / ADC1", "notes": "No output, no internal pull"}, {"name": "GPIO35", "type": "gpio", "function": "Input-only / ADC1", "notes": "No output, no internal pull"}, {"name": "GPIO36 (VP)", "type": "gpio", "function": "Input-only / ADC1", "notes": "No output, no internal pull"}, {"name": "GPIO39 (VN)", "type": "gpio", "function": "Input-only / ADC1", "notes": "No output, no internal pull"}], "gpio_safety": {"input_only": [34, 35, 36, 39], "strapping_use_with_caution": [0, 2, 5, 12, 15], "flash_reserved_avoid": [6, 7, 8, 9, 10, 11], "adc2_unavailable_with_wifi": true}, "dimensions_mm": {"l": 51.5, "w": 28.3, "h": 13, "note": "30-pin DevKit V1 board incl. headers"}, "render_hints": {"board_color": "#1f6f54 (dark green PCB) or matte black", "module_color": "metal can over PCB", "label": "ESP32-WROOM", "antenna": "meandered PCB antenna at one short edge"}, "connects_to": ["bme280 (I2C)", "ssd1306-oled-128x64 (I2C)", "5V via USB-C/micro or VIN"], "standardized": true, "sources": ["https://lastminuteengineers.com/esp32-pinout-reference/", "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf"]}, "bme280": {"id": "bme280", "name": "Bosch BME280 (Temp / Humidity / Pressure)", "category": "sensor", "aliases": ["BME280", "GY-BME280"], "summary": "Combined barometric pressure, humidity and temperature sensor in a 2.5 x 2.5 mm metal-lid LGA. Talks I2C (default 0x76) or SPI. Common breakout boards regulate 5V down to 3.3V on-board.", "specs": {"supply_vdd_v": "1.71 - 3.6", "interface_supply_vddio_v": "1.2 - 3.6", "breakout_input_v": "3.3 - 5 (with onboard regulator)", "temp_range_c": "-40 to +85", "temp_accuracy_c": "+/-1", "humidity_range_rh": "0 - 100", "humidity_accuracy_rh": "+/-3", "pressure_range_hpa": "300 - 1100", "pressure_accuracy_hpa": "+/-1", "i2c_max_mhz": 3.4, "spi_max_mhz": 10}, "interfaces": {"i2c": {"default_address_hex": "0x76", "alt_address_hex": "0x77", "address_select": "SDO low/unconnected = 0x76, SDO to VCC = 0x77"}, "spi": {"modes": ["3-wire", "4-wire"]}}, "pins": [{"name": "VCC / VIN", "type": "power", "function": "Supply", "notes": "3.3-5V on regulated breakouts"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "SCL / SCK", "type": "bus", "function": "I2C clock / SPI clock", "notes": ""}, {"name": "SDA / SDI", "type": "bus", "function": "I2C data / SPI MOSI", "notes": ""}, {"name": "CSB", "type": "signal", "function": "SPI chip select", "notes": "High selects I2C mode"}, {"name": "SDO", "type": "signal", "function": "SPI MISO / I2C address select", "notes": "Sets 0x76 vs 0x77 in I2C"}], "dimensions_mm": {"l_sensor": 2.5, "w_sensor": 2.5, "h_sensor": 0.93, "breakout_typ": {"l": 11.5, "w": 10.5, "h": 3}}, "render_hints": {"chip_color": "metal-lid silver square", "breakout_color": "purple or blue PCB", "label": "BME280 · 0x76", "pin_header": "1x6 along one edge"}, "connects_to": ["esp32 GPIO21/SDA, GPIO22/SCL, 3V3, GND"], "standardized": true, "sources": ["https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf", "https://learn.adafruit.com/adafruit-bme280-humidity-barometric-pressure-temperature-sensor-breakout/pinouts", "https://components101.com/sensors/bme280-humidity-and-pressure-sensor"]}, "ssd1306-oled-128x64": {"id": "ssd1306-oled-128x64", "name": "SSD1306 OLED 128x64 (0.96\")", "category": "display", "aliases": ["SSD1306", "0.96 OLED", "128x64 OLED"], "summary": "Monochrome 128x64 OLED driven by the SSD1306 controller. The 4-pin I2C variant is most common in hobby builds; address is 0x3C (or 0x3D).", "specs": {"resolution_px": "128x64", "diagonal_in": 0.96, "supply_v": "3.3 - 5", "operating_current_ma": 20, "power_w": 0.06, "viewing_angle_deg": 160, "color": "monochrome (white or blue pixels)"}, "interfaces": {"i2c": {"default_address_hex": "0x3C", "alt_address_hex": "0x3D", "pullups": "4.7k on SDA and SCL recommended"}, "spi": {"note": "SPI variants exist (7-pin) but I2C 4-pin is the common one"}}, "pins": [{"name": "GND", "type": "ground", "function": "Ground", "notes": "Pin order varies: VCC-GND or GND-VCC"}, {"name": "VCC / VDD", "type": "power", "function": "Supply", "notes": "3.3-5V"}, {"name": "SCL", "type": "bus", "function": "I2C clock", "notes": ""}, {"name": "SDA", "type": "bus", "function": "I2C data", "notes": ""}], "dimensions_mm": {"module": {"l": 27.3, "w": 27.8, "h": 4.3}, "active_area": {"l": 21.7, "w": 11.2}}, "render_hints": {"module_color": "black PCB, dark glass panel", "active_pixels": "top portion lit, lower band often yellow on dual-color panels", "label": "SSD1306 128x64 · 0x3C", "pin_header": "1x4 along one edge"}, "connects_to": ["esp32 GPIO21/SDA, GPIO22/SCL, 3V3, GND (shares I2C bus with BME280)"], "standardized": true, "sources": ["https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf", "https://components101.com/displays/oled-display-ssd1306"]}, "fpv-flight-controller-f405": {"id": "fpv-flight-controller-f405", "name": "FPV Flight Controller (F405-class)", "category": "flight_controller", "aliases": ["FC", "F4 FC", "F405", "F722"], "summary": "Brain of the drone: an STM32 F4/F7 MCU with onboard IMU (gyro/accel) running Betaflight/INAV. Mounts in a 'stack' with the ESC and exposes UARTs for receiver/VTX/GPS plus a BEC for 5V/9V rails.", "specs": {"mcu_class": "STM32F405 / F722", "imu": "ICM-/MPU- series gyro+accelerometer", "input_voltage_cells": "2S-6S (typ. via ESC)", "bec_outputs_v": "5 and/or 9/10", "firmware": "Betaflight / INAV / Ardupilot", "uarts": "3-6", "blackbox": "onboard flash or SD on many boards"}, "pins": [{"name": "VBAT / GND", "type": "power", "function": "Battery sense + ground from ESC", "notes": "Usually via stack ribbon/solder pads"}, {"name": "5V", "type": "power", "function": "BEC output", "notes": "Powers RX, cam, VTX"}, {"name": "9V/10V", "type": "power", "function": "Filtered VTX/cam BEC", "notes": "Board dependent"}, {"name": "TX/RX (UARTn)", "type": "bus", "function": "Serial to RX/VTX/GPS", "notes": "Map in firmware"}, {"name": "SDA/SCL", "type": "bus", "function": "I2C (mag/baro/GPS)", "notes": ""}, {"name": "Mn (motor signal)", "type": "signal", "function": "Motor 1-4 ESC signal", "notes": "DShot/PWM to ESC"}], "dimensions_mm": {"board_30x30": {"hole_spacing": 30.5, "size": "~36x36"}, "board_20x20": {"hole_spacing": 20, "size": "~26x26"}}, "mounting": {"pattern_30x30_mm": 30.5, "pattern_20x20_mm": 20, "hardware_30x30": "M3", "hardware_20x20": "M2"}, "render_hints": {"board_color": "black PCB", "stack_position": "bottom or top of stack with ESC", "label": "FC · F405", "features": "JST-SH plug, USB port on edge, gyro chip center"}, "connects_to": ["4-in-1 ESC (stack)", "receiver (UART)", "VTX (UART + 9V)", "FPV camera (UART/5V)"], "standardized": false, "sources": ["https://www.fpvknowitall.com/fpv-shopping-list-five-inch-freestyle/", "https://oscarliang.com/best-5-inch-fpv-drone-parts/"]}, "fpv-esc-4in1": {"id": "fpv-esc-4in1", "name": "4-in-1 ESC (Electronic Speed Controller)", "category": "esc", "aliases": ["4in1 ESC", "ESC stack", "BLHeli ESC"], "summary": "Single board driving all four brushless motors. Takes the LiPo battery directly, distributes power, and converts the FC's digital signal (DShot) into 3-phase motor drive. Includes a low-ESR capacitor across the battery input.", "specs": {"current_per_motor_a": "35-60 (5\" builds)", "input_voltage_cells": "3S-6S typical", "protocol": "DShot300/600, PWM", "firmware": "BLHeli_32 / BLHeli_S / AM32", "capacitor": "low-ESR electrolytic across XT60 input (e.g. 35V 470-1000uF)"}, "pins": [{"name": "BAT+ / BAT-", "type": "power", "function": "LiPo battery input", "notes": "XT60 soldered here"}, {"name": "Motor pads (A/B/C x4)", "type": "signal", "function": "3-phase output to each motor", "notes": "Three pads per motor"}, {"name": "Signal/GND (x4)", "type": "signal", "function": "DShot signal from FC", "notes": "Via stack connector"}], "dimensions_mm": {"board_30x30": {"hole_spacing": 30.5}, "board_20x20": {"hole_spacing": 20}}, "mounting": {"pattern_30x30_mm": 30.5, "pattern_20x20_mm": 20, "hardware_30x30": "M3", "hardware_20x20": "M2"}, "render_hints": {"board_color": "black PCB", "feature": "large capacitor (radial can) near battery pads, 4 corner motor pad clusters", "label": "4-in-1 ESC", "stack_position": "pairs with FC via standoffs"}, "connects_to": ["LiPo battery via XT60", "4x brushless motor (3 phase wires each)", "FC via stack connector"], "standardized": false, "sources": ["https://oscarliang.com/wires-connectors/", "https://www.fpvknowitall.com/fpv-shopping-list-five-inch-freestyle/"]}, "brushless-motor-2207": {"id": "brushless-motor-2207", "name": "Brushless Motor 2207", "category": "motor", "aliases": ["2207 motor", "BLDC 2207", "freestyle motor"], "summary": "Outrunner brushless DC motor sized for 5\" props. '2207' = 22mm-wide x 7mm-tall stator. KV rating sets RPM-per-volt; lower KV for 6S, higher for 4S.", "specs": {"stator_width_mm": 22, "stator_height_mm": 7, "kv_options": "1700-1950 (6S), 2400 (4S)", "phases": 3, "shaft_thread": "M5 prop nut", "mount_pattern_mm": "16x16 (M2/M3 bolts from underside)", "weight_g": "32-35"}, "pins": [{"name": "Phase A", "type": "signal", "function": "Motor phase wire", "notes": "Swap any two to reverse direction"}, {"name": "Phase B", "type": "signal", "function": "Motor phase wire", "notes": ""}, {"name": "Phase C", "type": "signal", "function": "Motor phase wire", "notes": ""}], "dimensions_mm": {"diameter": 27.9, "height": 19, "shaft_mm": 5}, "render_hints": {"bell_color": "anodized aluminum (varies)", "feature": "exposed copper windings under bell, magnets in bell, 3 thin wires exit base", "label": "2207 · KV", "phase_wires": "20AWG, three of them"}, "connects_to": ["4-in-1 ESC motor pads (3 phase wires)"], "standardized": false, "sources": ["https://www.mepsking.shop/neon-2207-fpv-brushless-motor.html", "https://oscarliang.com/best-5-inch-fpv-drone-parts/"]}, "propeller-5inch": {"id": "propeller-5inch", "name": "5-inch Propeller (tri-blade)", "category": "propeller", "aliases": ["5040", "5043", "5\" prop", "gemfan prop"], "summary": "Injection-molded polycarbonate propeller. Naming like 5043 = 5.0\" diameter, 4.3\" pitch. Sold in CW/CCW pairs; mounts on the motor's M5 shaft.", "specs": {"diameter_in": 5, "pitch_in": "4.3-4.8 typical", "blades": "3 (tri-blade common)", "bore_mm": 5, "material": "polycarbonate"}, "dimensions_mm": {"diameter": 127, "hub_bore": 5}, "render_hints": {"color": "translucent or solid, often vivid", "rotation": "two CW + two CCW per quad", "label": "5\" tri-blade"}, "connects_to": ["brushless-motor-2207 shaft (M5 nut)"], "standardized": false, "sources": ["https://www.fpvknowitall.com/fpv-shopping-list-five-inch-freestyle/"]}, "fpv-vtx": {"id": "fpv-vtx", "name": "Video Transmitter (VTX)", "category": "vtx", "aliases": ["VTX", "5.8GHz VTX", "analog VTX"], "summary": "Transmits the camera feed to goggles. Analog 5.8 GHz is classic; digital systems (e.g. DJI/Walksnail/HDZero air units) are common now. Powered from a filtered BEC and fed video + control over UART (SmartAudio/Tramp).", "specs": {"band_ghz": 5.8, "power_mw": "25 - 1000 (switchable, region-limited)", "input_v": "5 - ~26 (board dependent; often the 9/10V BEC)", "control": "SmartAudio / IRC Tramp over UART", "antenna_connector": "U.FL / MMCX, RHCP antenna"}, "pins": [{"name": "VCC", "type": "power", "function": "Supply from BEC", "notes": "Often 9-10V filtered"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "VIN (video)", "type": "signal", "function": "Composite video from camera", "notes": "Analog"}, {"name": "SA (SmartAudio)", "type": "bus", "function": "Channel/power control", "notes": "To FC UART TX"}], "dimensions_mm": {"l": 30, "w": 30, "h": 6, "mount_mm": 20}, "render_hints": {"board_color": "black PCB", "feature": "heatsink, U.FL pigtail to antenna", "label": "VTX 5.8G"}, "connects_to": ["FPV camera (video in)", "FC UART (SmartAudio)", "BEC 9/10V", "antenna via U.FL"], "standardized": false, "sources": ["https://www.fpvknowitall.com/fpv-shopping-list-five-inch-freestyle/", "https://insidefpv.com/blogs/blogs/build-fpv-drone-components-guide"]}, "fpv-camera": {"id": "fpv-camera", "name": "FPV Camera", "category": "camera", "aliases": ["FPV cam", "analog camera", "micro camera"], "summary": "Low-latency camera feeding the VTX. Analog cameras output composite video; digital cams pair with their air unit. Mounts in the frame's front camera cage.", "specs": {"input_v": "5 (analog, often 3.3-18 range)", "output": "composite video (analog) or proprietary (digital)", "sizes_mm": "micro (19), mini (21), nano (14)", "latency": "very low (analog ~ms)"}, "pins": [{"name": "VCC", "type": "power", "function": "5V supply", "notes": "From FC BEC"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "VOUT", "type": "signal", "function": "Composite video out", "notes": "To VTX video in"}, {"name": "OSD/Ctrl", "type": "signal", "function": "Joystick/UART control", "notes": "Optional"}], "dimensions_mm": {"nano": {"w": 14}, "micro": {"w": 19}, "mini": {"w": 21}}, "render_hints": {"feature": "lens at front, small PCB, ribbon/wires at back", "mount": "tilted in frame camera cage", "label": "FPV cam"}, "connects_to": ["VTX (video out)", "FC 5V BEC"], "standardized": false, "sources": ["https://insidefpv.com/blogs/blogs/build-fpv-drone-components-guide"]}, "lipo-battery": {"id": "lipo-battery", "name": "LiPo Battery Pack (4S / 6S)", "category": "battery", "aliases": ["LiPo", "4S", "6S", "flight pack"], "summary": "Lithium-polymer pack: cells in series set voltage (S count), capacity in mAh, and C-rating sets max discharge. Has a main XT60 lead and a JST-XH balance lead.", "specs": {"cell_nominal_v": 3.7, "cell_full_v": 4.2, "cell_storage_v": 3.8, "cell_min_safe_v": 3.5, "4s_nominal_v": 14.8, "4s_full_v": 16.8, "6s_nominal_v": 22.2, "6s_full_v": 25.2, "capacity_typ_mah": "1100 - 1500 (5\" race/freestyle)", "c_rating": "75C - 130C typical", "max_continuous_a": "capacity(Ah) x C-rating"}, "connectors": {"main": "XT60", "balance": "JST-XH (Scount+1 wires)"}, "render_hints": {"color": "shrink-wrapped block, brand graphics", "feature": "two leads: thick red/black XT60 + thin white balance plug", "label": "4S 1300mAh 100C"}, "connects_to": ["ESC via XT60", "charger via balance lead"], "standardized": false, "sources": ["https://blog.uavmodel.com/fpv-drone-battery-connector-guide-xt30-vs-xt60-vs-xt90-explained/", "https://oscarliang.com/wires-connectors/"]}, "connector-xt60": {"id": "connector-xt60", "name": "XT60 Connector", "category": "connector", "aliases": ["XT60"], "summary": "Yellow nylon 3.5mm bullet power connector, the standard main battery connector for 5\" FPV quads.", "specs": {"continuous_current_a": 60, "burst_current_a": 100, "bullet_mm": 3.5, "weight_g_per_pair": 9.5, "typical_wire_awg": "12-14"}, "render_hints": {"color": "#f2c200 (yellow)", "shape": "two stacked bullets in keyed housing", "label": "XT60", "polarity": "+ and - molded markings"}, "standardized": true, "sources": ["https://blog.uavmodel.com/fpv-drone-battery-connector-guide-xt30-vs-xt60-vs-xt90-explained/", "https://oscarliang.com/wires-connectors/"]}, "connector-xt30": {"id": "connector-xt30", "name": "XT30 Connector", "category": "connector", "aliases": ["XT30"], "summary": "Smaller yellow power connector for sub-5\" / lighter builds.", "specs": {"continuous_current_a": 30, "burst_current_a": 45, "weight_g_per_pair": 2.3, "typical_wire_awg": "14-16"}, "render_hints": {"color": "#f2c200 (yellow)", "shape": "compact two-bullet housing", "label": "XT30"}, "standardized": true, "sources": ["https://blog.uavmodel.com/fpv-drone-battery-connector-guide-xt30-vs-xt60-vs-xt90-explained/"]}, "connector-jst-xh": {"id": "connector-jst-xh", "name": "JST-XH (Balance) Connector", "category": "connector", "aliases": ["JST-XH", "balance lead"], "summary": "2.5mm-pitch white connector used as the LiPo balance lead; wire count = cell count + 1.", "specs": {"pitch_mm": 2.5, "wires_for_cells": "S + 1 (e.g. 4S = 5 wires)", "typical_wire_awg": "22-24"}, "render_hints": {"color": "white nylon housing", "shape": "inline rectangular, multiple thin wires", "label": "JST-XH balance"}, "standardized": true, "sources": ["https://oscarliang.com/wires-connectors/"]}, "connector-usb": {"id": "connector-usb", "name": "USB (Type-C / Micro-B)", "category": "connector", "aliases": ["USB-C", "Micro USB", "USB"], "summary": "Power + data port for flashing/programming dev boards and FCs; delivers 5V and a USB-serial data pair.", "specs": {"voltage_v": 5, "default_current_a": "0.5 - 3 (port dependent)", "data": "D+/D- (USB 2.0) or CC + SS pairs (USB-C)"}, "render_hints": {"color": "metal shell, black/white insert", "label": "USB 5V + flashing"}, "standardized": true, "sources": ["https://www.usb.org/"]}, "esp32-cam": {"id": "esp32-cam", "name": "AI-Thinker ESP32-CAM", "category": "mcu", "aliases": ["ESP32-CAM", "AI-Thinker CAM", "ESP32-S CAM"], "summary": "Compact ESP32 board with an OV2640 camera socket, microSD slot and 4MB PSRAM, but NO onboard USB — you flash it with an external FTDI/USB-serial adapter and a GPIO0->GND jumper. Best powered from 5V.", "specs": {"mcu": "ESP32-S (ESP32-WROOM-32 based)", "psram_mb": 4, "logic_voltage_v": 3.3, "recommended_supply_v": 5, "alt_supply_v": 3.3, "storage": "microSD (shares pins with camera/LED)", "wifi": "802.11 b/g/n 2.4GHz", "bluetooth": "Classic + BLE", "onboard_usb": false, "flash_led_gpio": 4}, "interfaces": {"uart_flashing": {"tx_gpio": 1, "rx_gpio": 3, "note": "U0T/U0R — cross to FTDI RX/TX"}, "flash_mode": {"pin": "GPIO0", "action": "tie to GND to enter flashing mode, remove after upload"}, "camera": "DVP parallel + SCCB to OV2640 socket"}, "pins": [{"name": "5V", "type": "power", "function": "Recommended supply", "notes": "Most reliable power input"}, {"name": "3V3", "type": "power", "function": "Alt supply / 3.3V out", "notes": "Brown-outs reported when powering via 3V3"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": "3 GND pins"}, {"name": "GPIO0", "type": "signal", "function": "Flash-mode select", "notes": "GND = flashing mode"}, {"name": "GPIO1 (U0T)", "type": "bus", "function": "UART TX", "notes": "To FTDI RX"}, {"name": "GPIO3 (U0R)", "type": "bus", "function": "UART RX", "notes": "From FTDI TX"}, {"name": "GPIO4", "type": "gpio", "function": "Flash LED / SD data", "notes": "Shared: bright onboard LED"}], "dimensions_mm": {"l": 40.5, "w": 27, "h": 4.5, "note": "board excl. camera/antenna"}, "render_hints": {"board_color": "black PCB", "module_color": "metal shield (ESP32-S)", "label": "ESP32-CAM · ESP32-S + PSRAM", "features": "microSD slot one end, camera ribbon socket, IPEX antenna pad"}, "connects_to": ["ov2640 (ribbon socket)", "ftdi-programmer (UART + 5V)", "GPIO0->GND for flashing"], "standardized": false, "sources": ["https://randomnerdtutorials.com/esp32-cam-ai-thinker-pinout/", "https://components101.com/modules/esp32-cam-camera-module", "https://www.espboards.dev/esp32/esp32cam/"]}, "ov2640": {"id": "ov2640", "name": "OmniVision OV2640 Camera", "category": "camera", "aliases": ["OV2640", "2MP camera", "ESP32-CAM camera"], "summary": "2-megapixel CMOS image sensor + lens on a small flat-flex (FFC) ribbon. Configured over SCCB (I2C-like) and streams pixels over an 8-bit DVP parallel bus. The default camera shipped with the ESP32-CAM.", "specs": {"megapixels": 2, "max_resolution_px": "1600x1200 (UXGA)", "common_modes": "VGA 640x480, SVGA 800x600", "supply_v": 3.3, "core_dvdd_v": 1.3, "analog_avdd_v": "2.5 - 3.0", "io_v": "1.7 - 3.3", "max_fps": "UXGA 15fps, SVGA 30fps, CIF 60fps", "output_formats": "RAW RGB, RGB565/555, YUV422/420, YCbCr422"}, "interfaces": {"control": "SCCB (I2C-compatible 2-wire)", "data": "DVP — 8/10-bit parallel + HREF/VSYNC/PCLK"}, "pins": [{"name": "SIOC/SIOD", "type": "bus", "function": "SCCB clock/data", "notes": "Sensor configuration"}, {"name": "D0-D7", "type": "bus", "function": "DVP parallel pixel data", "notes": "Parallel bus"}, {"name": "PCLK/HREF/VSYNC", "type": "signal", "function": "Pixel/line/frame sync", "notes": ""}, {"name": "VCC/GND", "type": "power", "function": "3.3V supply + ground", "notes": "Onboard regulators derive AVDD/DVDD"}], "dimensions_mm": {"module": {"l": 8.5, "w": 8.5}, "note": "sensor module; ribbon adds length"}, "render_hints": {"feature": "small square sensor under a screw-in lens barrel, tan/orange FFC ribbon", "label": "OV2640 · 2MP", "mount": "ribbon folds onto the ESP32-CAM"}, "connects_to": ["esp32-cam (ribbon socket)"], "standardized": true, "sources": ["https://www.uctronics.com/download/cam_module/OV2640DS.pdf", "https://blog.arducam.com/ov2640/"]}, "ftdi-programmer": {"id": "ftdi-programmer", "name": "FTDI USB-Serial Programmer (FT232RL)", "category": "connector", "aliases": ["FTDI", "FT232RL", "USB-TTL adapter", "USB-serial"], "summary": "USB-to-TTL-serial adapter used to flash boards that lack onboard USB (e.g. ESP32-CAM, bare ATmega). A jumper selects 3.3V or 5V logic/power. TX/RX cross over to the target's RX/TX.", "specs": {"chip": "FT232RL", "package": "28-pin SSOP", "voltage_select_v": "3.3 or 5 (jumper)", "max_baud": "3 Mbaud", "eeprom_bits": 1024}, "interfaces": {"uart": {"lines": ["TX", "RX", "CTS", "RTS", "DTR"], "note": "DTR often wired to target reset for auto-reset"}}, "pins": [{"name": "VCC", "type": "power", "function": "3.3V or 5V output (jumper)", "notes": "Powers the target"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "TXD", "type": "bus", "function": "Serial transmit", "notes": "To target RX"}, {"name": "RXD", "type": "bus", "function": "Serial receive", "notes": "From target TX"}, {"name": "DTR", "type": "signal", "function": "Data terminal ready", "notes": "Auto-reset to target"}, {"name": "CTS", "type": "signal", "function": "Clear to send", "notes": "Flow control"}], "dimensions_mm": {"l": 36, "w": 18, "h": 7}, "render_hints": {"board_color": "red or black PCB", "feature": "USB-A or micro plug one end, 6-pin header other end, voltage jumper", "label": "FTDI · USB-serial"}, "connects_to": ["esp32-cam (UART + 5V + GND, GPIO0->GND for flash)"], "standardized": false, "sources": ["https://components101.com/modules/ft232rl-usb-to-ttl-converter-pinout-features-datasheet-working-application-alternative", "https://ftdichip.com/wp-content/uploads/2020/08/DS_FT232R.pdf"]}, "arduino-uno": {"id": "arduino-uno", "name": "Arduino UNO (ATmega328P)", "category": "mcu", "aliases": ["Arduino", "UNO", "ATmega328"], "summary": "The classic 8-bit hobby microcontroller board. 5V logic, 14 digital I/O (6 PWM) + 6 analog inputs, programmed over USB-B. Not wireless, but the most documented board for learning.", "specs": {"mcu": "ATmega328P", "clock_mhz": 16, "logic_voltage_v": 5, "input_voltage_v": "7-12 (barrel) / 5 (USB)", "digital_io": 14, "pwm_pins": 6, "analog_in": 6, "flash_kb": 32, "sram_kb": 2}, "interfaces": {"i2c": {"sda_pin": "A4", "scl_pin": "A5"}, "spi": {"pins": "D10-D13"}, "uart": {"pins": "D0 RX / D1 TX (USB)"}}, "pins": [{"name": "5V / 3V3", "type": "power", "function": "Regulated outputs", "notes": ""}, {"name": "VIN / GND", "type": "power", "function": "Barrel input / ground", "notes": ""}, {"name": "D0-D13", "type": "gpio", "function": "Digital I/O (6 PWM ~)", "notes": ""}, {"name": "A0-A5", "type": "gpio", "function": "Analog in (A4/A5 = I2C)", "notes": ""}], "dimensions_mm": {"l": 68.6, "w": 53.4, "h": 15}, "render_hints": {"board_color": "#0f6b80 (teal-blue PCB)", "features": "USB-B + barrel jack one end, black headers along both long edges, big DIP/SMD MCU", "label": "Arduino UNO"}, "connects_to": ["pca9685 (I2C)", "sensors/actuators via headers", "USB-B for power+flashing"], "standardized": true, "sources": ["https://components101.com/microcontrollers/arduino-uno", "https://docs.arduino.cc/hardware/uno-rev3/"]}, "servo-mg996r": {"id": "servo-mg996r", "name": "MG996R Servo (metal gear)", "category": "servo", "aliases": ["MG996R", "metal gear servo"], "summary": "High-torque metal-gear standard servo. Position-controlled by a 50Hz PWM pulse (1-2ms). The workhorse joint for robot arms, pan/tilt and walkers; needs a stout 5-6V supply (stall ~2.5A).", "specs": {"voltage_v": "4.8 - 6.6", "stall_torque_kgcm": "9.4 @4.8V, 11 @6V", "speed_s_per_60deg": "0.19 @4.8V, 0.15 @6V", "running_current_ma": "500-900 @6V", "stall_current_a": 2.5, "gear": "metal", "weight_g": 55, "control": "PWM 50Hz, 1-2ms pulse"}, "pins": [{"name": "Signal", "type": "signal", "function": "PWM control", "notes": "orange/yellow wire"}, {"name": "V+", "type": "power", "function": "4.8-6V supply", "notes": "red wire — high stall current"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": "brown/black wire"}], "dimensions_mm": {"l": 40.7, "w": 19.7, "h": 42.9}, "render_hints": {"body_color": "#1b1b1f (black plastic)", "feature": "rectangular body, round horn on top, mounting tabs each side, 3-wire lead", "label": "MG996R"}, "connects_to": ["pca9685 channel (signal) + servo V+/GND rail"], "standardized": true, "sources": ["https://components101.com/motors/mg996r-servo-motor-datasheet", "https://www.electronicoscaldas.com/datasheet/MG996R_Tower-Pro.pdf"]}, "servo-sg90": {"id": "servo-sg90", "name": "SG90 Micro Servo (9g)", "category": "servo", "aliases": ["SG90", "9g servo", "micro servo"], "summary": "Tiny 9g plastic-gear hobby servo. Same 50Hz PWM control as larger servos, low torque — good for grippers, wrists and light mechanisms.", "specs": {"voltage_v": "4.8 - 6", "stall_torque_kgcm": "1.8 @4.8V", "speed_s_per_60deg": "0.1 @4.8V", "gear": "plastic (POM)", "weight_g": 9, "control": "PWM 50Hz, 1-2ms pulse"}, "pins": [{"name": "Signal", "type": "signal", "function": "PWM control", "notes": "orange wire"}, {"name": "V+", "type": "power", "function": "4.8-6V supply", "notes": "red wire"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": "brown wire"}], "dimensions_mm": {"l": 23, "w": 12.2, "h": 29}, "render_hints": {"body_color": "#2b6cff (blue plastic)", "feature": "small blue body, white horn, two mounting tabs, 3-wire lead", "label": "SG90"}, "connects_to": ["pca9685 channel / MCU PWM pin"], "standardized": true, "sources": ["https://components101.com/motors/servo-motor-basics-pinout-datasheet", "http://www.ee.ic.ac.uk/pcheung/teaching/DE1_EE/stores/sg90_datasheet.pdf"]}, "pca9685": {"id": "pca9685", "name": "PCA9685 16-Channel PWM/Servo Driver", "category": "driver", "aliases": ["PCA9685", "16-ch servo driver"], "summary": "I2C board that frees the MCU from generating servo pulses: 16 channels of 12-bit PWM from two wires. A separate V+ terminal feeds the servo power rail; chain up to 62 boards for 992 channels.", "specs": {"channels": 16, "pwm_resolution_bits": 12, "logic_voltage_v": "3 - 5", "servo_rail_v_plus": "up to 6", "max_current_per_pin_ma": 25, "chainable_boards": 62}, "interfaces": {"i2c": {"default_address_hex": "0x40", "address_select": "6 solder jumpers (A0-A5)"}}, "pins": [{"name": "VCC", "type": "power", "function": "Logic supply 3-5V", "notes": "from MCU"}, {"name": "V+", "type": "power", "function": "Servo power rail", "notes": "separate 5-6V high-current supply"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "SDA/SCL", "type": "bus", "function": "I2C", "notes": ""}, {"name": "0-15", "type": "signal", "function": "16 PWM channels (V+/GND/PWM)", "notes": "3-pin servo headers"}], "dimensions_mm": {"l": 62.5, "w": 25.4, "h": 3}, "render_hints": {"board_color": "#1b3a6b (blue PCB)", "feature": "long board with a row of 16 3-pin headers, screw terminal for V+, green power LED", "label": "PCA9685 · 0x40"}, "connects_to": ["arduino-uno / esp32 (I2C)", "servos (one channel each)", "5-6V servo supply on V+"], "standardized": true, "sources": ["https://learn.adafruit.com/16-channel-pwm-servo-driver/pinouts", "https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf"]}, "mpu6050": {"id": "mpu6050", "name": "MPU6050 6-Axis IMU (GY-521)", "category": "sensor", "aliases": ["MPU6050", "GY-521", "6DOF IMU"], "summary": "3-axis gyroscope + 3-axis accelerometer with an onboard Digital Motion Processor, over I2C. The standard tilt/orientation sensor for self-balancing robots and drones.", "specs": {"axes": "3 gyro + 3 accel (6DOF)", "supply_v": "3.3 - 5 (GY-521 has 3.3V regulator)", "features": "onboard DMP, temperature sensor", "gyro_range_dps": "±250/500/1000/2000", "accel_range_g": "±2/4/8/16"}, "interfaces": {"i2c": {"default_address_hex": "0x68", "alt_address_hex": "0x69", "address_select": "AD0 low = 0x68, AD0 high = 0x69"}}, "pins": [{"name": "VCC", "type": "power", "function": "3.3-5V supply", "notes": ""}, {"name": "GND", "type": "ground", "function": "Ground", "notes": ""}, {"name": "SDA/SCL", "type": "bus", "function": "I2C", "notes": ""}, {"name": "AD0", "type": "signal", "function": "Address select", "notes": ""}, {"name": "INT", "type": "signal", "function": "Data-ready interrupt", "notes": ""}], "dimensions_mm": {"module": {"l": 21.2, "w": 16.4, "h": 3}}, "render_hints": {"board_color": "#1b3a6b (blue PCB)", "feature": "small board, tiny QFN chip center, 8-pin header along one edge", "label": "MPU6050 · 0x68"}, "connects_to": ["esp32 / arduino (I2C)"], "standardized": true, "sources": ["https://components101.com/sensors/mpu6050-module", "https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Datasheet1.pdf"]}, "nema17-stepper": {"id": "nema17-stepper", "name": "NEMA 17 Stepper Motor", "category": "motor", "aliases": ["NEMA17", "stepper", "42mm stepper"], "summary": "Standard 42mm-faceplate bipolar stepper. 1.8° per step = 200 steps/rev for precise, repeatable positioning. Driven by a stepper driver (A4988) with STEP/DIR pulses. The motor of 3D printers, CNC and balancers.", "specs": {"step_angle_deg": 1.8, "steps_per_rev": 200, "faceplate_mm": 42, "rated_voltage_v": 12, "current_per_phase_a": "1.2 - 2", "shaft_mm": 5, "wiring": "bipolar 4-wire (2 phases)"}, "pins": [{"name": "A+ / A-", "type": "signal", "function": "Phase A coil", "notes": ""}, {"name": "B+ / B-", "type": "signal", "function": "Phase B coil", "notes": ""}], "dimensions_mm": {"w": 42, "d": 42, "h": "34-48 (length varies)", "shaft": 5}, "render_hints": {"body_color": "#2a2d33 (dark steel), brushed alu end caps", "feature": "square body with chamfered corners, 4 corner bolt holes, round 5mm shaft, 4-wire lead", "label": "NEMA 17"}, "connects_to": ["a4988-driver (4 coil wires: 1A 1B 2A 2B)"], "standardized": true, "sources": ["https://components101.com/motors/nema17-stepper-motor", "https://howtomechatronics.com/tutorials/arduino/stepper-motors-and-arduino-the-ultimate-guide/"]}, "a4988-driver": {"id": "a4988-driver", "name": "A4988 Stepper Driver", "category": "driver", "aliases": ["A4988", "stepper driver"], "summary": "Tiny carrier board that drives one bipolar stepper from simple STEP/DIR logic pulses. Microsteps down to 1/16 for smooth, quiet motion. Set coil current with the trim-pot; needs a heatsink near 2A.", "specs": {"motor_voltage_v": "8 - 35", "max_current_per_coil_a": "2 (1A without heatsink)", "microstep_modes": "full, 1/2, 1/4, 1/8, 1/16", "logic_voltage_v": "3 - 5.5", "control": "STEP + DIR pins"}, "pins": [{"name": "VMOT / GND", "type": "power", "function": "Motor supply 8-35V", "notes": "decoupling cap required"}, {"name": "VDD / GND", "type": "power", "function": "Logic 3-5.5V", "notes": ""}, {"name": "STEP / DIR", "type": "signal", "function": "Step pulse + direction", "notes": "from MCU"}, {"name": "1A 1B 2A 2B", "type": "signal", "function": "To stepper coils", "notes": ""}, {"name": "MS1/MS2/MS3", "type": "signal", "function": "Microstep select", "notes": ""}], "dimensions_mm": {"l": 20, "w": 15, "h": 10}, "render_hints": {"board_color": "#3a2d10 (red/green carrier)", "feature": "small board, black driver IC + heatsink, trim-pot, 16 header pins", "label": "A4988"}, "connects_to": ["nema17-stepper (4 coil wires)", "MCU (STEP/DIR)", "motor supply on VMOT"], "standardized": true, "sources": ["https://howtomechatronics.com/tutorials/arduino/how-to-control-stepper-motor-with-a4988-driver-and-arduino/", "https://www.pololu.com/product/1182"]}, "ws2812b": {"id": "ws2812b", "name": "WS2812B Addressable RGB LED (NeoPixel)", "category": "led", "aliases": ["WS2812B", "NeoPixel", "addressable RGB"], "summary": "5050-package RGB LED with the driver IC built in: a single data wire chains hundreds of them, each individually 24-bit colour-addressable. 5V; budget ~50-60mA per LED at full white.", "specs": {"package": "5050", "supply_v": 5, "current_per_led_ma": "50-60 (full white)", "color_depth_bits": 24, "data": "single-wire, ~800 kbps, DIN→DOUT chain", "common_forms": "ring, matrix, strip (30/60/144 per m)"}, "pins": [{"name": "5V", "type": "power", "function": "Supply", "notes": "add a big cap on the rail"}, {"name": "GND", "type": "ground", "function": "Ground", "notes": "common with MCU"}, {"name": "DIN", "type": "signal", "function": "Data in", "notes": "from MCU (often via level shifter / resistor)"}, {"name": "DOUT", "type": "signal", "function": "Data out", "notes": "to next LED"}], "dimensions_mm": {"led": {"l": 5, "w": 5, "h": 1.6}}, "render_hints": {"feature": "white square LEDs, lit emissive in any colour, arranged in a ring/matrix", "emissive": true, "label": "WS2812B"}, "connects_to": ["esp32/arduino data pin (DIN)", "5V + GND rail"], "standardized": true, "sources": ["https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf", "https://www.handsontec.com/dataspecs/module/WS2812%20Neopixel%20Ringx24.pdf"]}, "ds3231-rtc": {"id": "ds3231-rtc", "name": "DS3231 Real-Time Clock", "category": "rtc", "aliases": ["DS3231", "RTC module"], "summary": "Extremely accurate I2C real-time clock with a temperature-compensated oscillator (±2ppm) and coin-cell backup, so it keeps time when the board is powered off. Modules often add an AT24C32 EEPROM.", "specs": {"accuracy_ppm": "±2 (0-40°C)", "supply_v": "2.3 - 5.5", "backup": "CR2032 coin cell", "oscillator": "TCXO (temperature-compensated)"}, "interfaces": {"i2c": {"default_address_hex": "0x68", "note": "fixed; shares 0x68 with MPU6050 — don't put both on one bus"}}, "pins": [{"name": "VCC / GND", "type": "power", "function": "2.3-5.5V supply", "notes": ""}, {"name": "SDA / SCL", "type": "bus", "function": "I2C", "notes": ""}, {"name": "SQW / 32K", "type": "signal", "function": "Square-wave / 32kHz out", "notes": "optional"}], "dimensions_mm": {"module": {"l": 38, "w": 22, "h": 14}}, "render_hints": {"board_color": "#1b3a6b (blue PCB)", "feature": "round coin-cell holder on top, DS3231 chip, 6-pin header", "label": "DS3231 · 0x68"}, "connects_to": ["esp32/arduino (I2C)"], "standardized": true, "sources": ["https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf", "https://lastminuteengineers.com/ds3231-rtc-arduino-tutorial/"]}, "raspberry-pi-4": {"id": "raspberry-pi-4", "name": "Raspberry Pi 4 Model B", "category": "sbc", "aliases": ["Raspberry Pi 4", "Pi 4", "RPi4"], "summary": "Full single-board Linux computer: quad-core 64-bit ARM, up to 8GB RAM, dual USB3, Gigabit Ethernet, dual micro-HDMI and a 40-pin GPIO header. Boots from microSD; runs servers, media and desktops.", "specs": {"soc": "Broadcom BCM2711", "cpu": "quad-core Cortex-A72 @ 1.5/1.8GHz (64-bit)", "ram_gb": "1 / 2 / 4 / 8 (LPDDR4)", "usb": "2× USB3.0 + 2× USB2.0", "ethernet": "Gigabit", "video": "2× micro-HDMI (4K)", "power": "USB-C 5V / 3A", "gpio_pins": 40, "storage": "microSD (USB-boot capable)", "wifi": "802.11ac dual-band + BT 5.0"}, "pins": [{"name": "USB-C", "type": "power", "function": "5V 3A input", "notes": ""}, {"name": "40-pin GPIO", "type": "gpio", "function": "I2C/SPI/UART/PWM + 3.3V/5V", "notes": ""}, {"name": "Ethernet", "type": "bus", "function": "Gigabit network", "notes": ""}, {"name": "USB 3.0 ×2", "type": "bus", "function": "Storage / peripherals", "notes": "blue ports"}], "dimensions_mm": {"l": 85, "w": 56, "h": 17}, "render_hints": {"board_color": "#1f6f54 (green PCB)", "features": "USB/Ethernet metal port stack along one edge, USB-C + 2 micro-HDMI on the other, 40-pin header, microSD slot underneath, square SoC center", "label": "Raspberry Pi 4"}, "connects_to": ["ssd-sata via USB3", "microSD (boot)", "USB-C 5V/3A power", "Ethernet"], "standardized": true, "sources": ["https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/", "https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-product-brief.pdf"]}, "ssd-sata": {"id": "ssd-sata", "name": "2.5\" SATA SSD", "category": "storage", "aliases": ["SSD", "SATA SSD", "2.5 inch SSD"], "summary": "Solid-state drive in the standard 2.5\" form factor. Attached to the Pi over a USB3-to-SATA adapter for fast, reliable boot/storage instead of a microSD card.", "specs": {"form_factor": "2.5\"", "interface": "SATA III (6 Gb/s), via USB3 adapter on Pi", "voltage_v": 5}, "dimensions_mm": {"l": 100, "w": 69.85, "h": 7}, "render_hints": {"body_color": "#3a3f47 (brushed metal/dark)", "feature": "flat rectangular slab, SATA data+power edge connector, label on top", "label": "2.5\" SSD"}, "connects_to": ["raspberry-pi-4 USB3 via USB-SATA adapter"], "standardized": true, "sources": ["https://sata-io.org/"]}};
+
+const WIRING = {"schema": "electronics-kb/wiring", "version": "1.0.0", "generated": "2026-06-06", "description": "Wiring + connector knowledge for accurate routing, colors, gauges and bus rules. Use wire_color_codes and wire_gauges to pick render radius/color; use buses to auto-label signal lines; use connectors for plug geometry.", "wire_color_codes": {"note": "Each entry's `hex` is the display color the app draws (legend dots + 3D wires). Power colors are near-universal; signal/motor colors are conventions that vary by vendor. `physical_color` records the real-world wire color where it differs from the display hex (e.g. GND is physically black, lightened here for on-screen legibility).", "power_positive": {"color": "red", "hex": "#e23b3b", "meaning": "V+ / VCC / VBAT", "standardized": true}, "power_ground": {"color": "black", "hex": "#7f8893", "physical_color": "#14171c", "meaning": "GND / negative", "standardized": true}, "signal_video": {"color": "yellow", "hex": "#f4c430", "meaning": "composite video (analog FPV)", "standardized": false}, "i2c_sda": {"color": "blue", "hex": "#3a8bff", "meaning": "I2C data line (convention)", "standardized": false}, "i2c_scl": {"color": "yellow", "hex": "#f4c430", "meaning": "I2C clock line (convention)", "standardized": false}, "i2c_bus": {"color": "teal", "hex": "#46e0c0", "meaning": "shared I2C bus callout", "standardized": false}, "uart_tx": {"color": "blue", "hex": "#3a8bff", "meaning": "UART transmit line", "standardized": false}, "uart_rx": {"color": "teal", "hex": "#46e0c0", "meaning": "UART receive line", "standardized": false}, "signal": {"color": "blue", "hex": "#3a8bff", "meaning": "generic logic/signal line", "standardized": false}, "motor_phase": {"color": "white", "hex": "#d6dde4", "meaning": "BLDC phase wire (3 per motor)", "standardized": false}, "ribbon": {"color": "orange", "hex": "#e8923a", "meaning": "flat-flex / FFC ribbon (camera)", "standardized": false}, "neutral": {"color": "grey", "hex": "#9aa0aa", "meaning": "capacitor / stack / mechanical lead", "standardized": false}, "motor_phases_note": {"colors": ["black", "red_or_blue", "yellow"], "meaning": "3 BLDC phases; swap any two to reverse spin", "standardized": false}}, "wire_gauges": {"note": "Thicker (lower AWG) = more current. Use diameter to scale wire radius in the renderer: lower AWG -> larger radius.", "tiers": [{"awg": 12, "diameter_mm": 2.05, "use": "battery main leads (high-power 5-6\" builds)", "current_guide_a": "up to ~60", "render_radius_rel": 1.0}, {"awg": 14, "diameter_mm": 1.63, "use": "battery leads (typical 5\" XT60)", "current_guide_a": "~40-60", "render_radius_rel": 0.82}, {"awg": 16, "diameter_mm": 1.29, "use": "battery leads (light builds / XT30)", "current_guide_a": "~30", "render_radius_rel": 0.66}, {"awg": 18, "diameter_mm": 1.02, "use": "ESC-to-motor on smaller builds", "current_guide_a": "~16-20", "render_radius_rel": 0.55}, {"awg": 20, "diameter_mm": 0.81, "use": "motor phase wires (5\" builds)", "current_guide_a": "~10-13", "render_radius_rel": 0.45}, {"awg": 22, "diameter_mm": 0.64, "use": "balance leads, light signal/power", "current_guide_a": "~7", "render_radius_rel": 0.36}, {"awg": 24, "diameter_mm": 0.51, "use": "balance leads", "current_guide_a": "~3.5", "render_radius_rel": 0.29}, {"awg": 26, "diameter_mm": 0.4, "use": "low-power signal", "current_guide_a": "~2.2", "render_radius_rel": 0.23}, {"awg": 28, "diameter_mm": 0.32, "use": "signal", "current_guide_a": "~1.4", "render_radius_rel": 0.18}, {"awg": 30, "diameter_mm": 0.25, "use": "signal wires (cam/VTX/UART, micro builds)", "current_guide_a": "~0.86", "render_radius_rel": 0.14}], "fpv_5inch_defaults": {"battery": "12-14 AWG", "motor_phase": "20 AWG", "signal": "26-30 AWG", "balance": "22-24 AWG"}}, "buses": {"i2c": {"lines": ["SDA (data)", "SCL (clock)", "VCC", "GND"], "topology": "shared bus, multiple devices addressed by 7-bit address", "pullups": "required on SDA and SCL (typ. 4.7k to VCC)", "logic_v": "3.3 or 5", "esp32_default_pins": {"sda_gpio": 21, "scl_gpio": 22}, "render": "two thin signal wires + power/ground, devices daisy-chained on same pair"}, "spi": {"lines": ["SCK (clock)", "MOSI (out)", "MISO (in)", "CS/SS (per device)"], "topology": "master + per-device chip select", "esp32_vspi_pins": {"sck": 18, "miso": 19, "mosi": 23, "cs": 5}, "render": "four signal wires; one CS per peripheral"}, "uart": {"lines": ["TX", "RX", "GND"], "topology": "point-to-point, crossed (TX->RX)", "note": "TX of one device connects to RX of the other", "render": "crossed pair of signal wires"}, "motor_control": {"protocols": ["DShot600", "DShot300", "Multishot", "PWM"], "lines": ["signal", "GND", "3-phase power to motor"], "note": "FC sends digital DShot to ESC; ESC outputs 3-phase to motor", "render": "one thin signal pair FC->ESC, three thicker phase wires ESC->motor"}}, "connectors": [{"id": "xt60", "current_continuous_a": 60, "current_burst_a": 100, "wire_awg": "12-14", "color": "yellow", "role": "main battery", "standardized": true}, {"id": "xt30", "current_continuous_a": 30, "current_burst_a": 45, "wire_awg": "14-16", "color": "yellow", "role": "battery (light builds)", "standardized": true}, {"id": "xt90", "current_continuous_a": 90, "wire_awg": "8-10", "color": "yellow", "role": "high-power battery", "standardized": true}, {"id": "jst-xh", "pitch_mm": 2.5, "wire_awg": "22-24", "color": "white", "role": "LiPo balance lead", "standardized": true}, {"id": "jst-sh", "pitch_mm": 1.0, "wire_awg": "28-30", "color": "white", "role": "FC plug (receiver/peripherals)", "standardized": true}, {"id": "jst-ph2.0", "pitch_mm": 2.0, "wire_awg": "22-26", "color": "white", "role": "tiny-whoop battery / power", "standardized": true}, {"id": "dupont", "pitch_mm": 2.54, "wire_awg": "22-28", "color": "varies", "role": "breadboard/dev-board jumpers", "standardized": true}, {"id": "usb-c", "voltage_v": 5, "role": "power + flashing", "standardized": true}, {"id": "u.fl", "role": "VTX/RX antenna RF connector", "standardized": true}], "mounting_standards": {"note": "FC/ESC/VTX stack mounting hole patterns (square spacing, corner-to-corner of one side).", "patterns_mm": [{"name": "30.5x30.5 (30x30)", "spacing_mm": 30.5, "hardware": "M3", "use": "full-size 5\"+ stacks"}, {"name": "20x20", "spacing_mm": 20, "hardware": "M2", "use": "compact / 3\" stacks"}, {"name": "16x16", "spacing_mm": 16, "hardware": "M2", "use": "tiny / micro"}, {"name": "25.5x25.5", "spacing_mm": 25.5, "hardware": "M3", "use": "less common mid pattern"}], "standoffs": "nylon or aluminum, gummies/o-rings for vibration isolation between stack boards"}, "routing_rules": ["Battery + (red, thick) and - (black, thick) run from XT60 to ESC battery pads, with a low-ESR cap across them.", "Each motor uses exactly 3 phase wires (thinner than battery leads) from ESC corner pads to the motor base.", "Signal wires (cam, VTX, RX) are the thinnest; keep them away from motor phase wires to reduce noise.", "I2C devices share one SDA/SCL pair; do not duplicate the bus per device.", "UART connections cross over: device TX -> host RX, device RX -> host TX."], "sources": ["https://oscarliang.com/wires-connectors/", "https://blog.uavmodel.com/fpv-drone-battery-wiring-guide-awg-selection-xt-connectors-and-ripple-voltage/", "https://blog.uavmodel.com/fpv-drone-battery-connector-guide-xt30-vs-xt60-vs-xt90-explained/", "https://www.getfpv.com/learn/fpv-essentials/fpv-drone-wire/", "https://lastminuteengineers.com/esp32-pinout-reference/"]};
+
+const EE = {"schema": "electronics-kb/ee_fundamentals", "version": "1.0.0", "generated": "2026-06-06", "description": "Foundational electronics-engineering reference: SI units, core laws/formulas, the IEC resistor color code, passive/active component primers, signal types, and power concepts. All entries here are standardized/textbook facts.", "units": [{"quantity": "Voltage", "symbol": "V", "unit": "volt", "unit_symbol": "V", "note": "electric potential difference"}, {"quantity": "Current", "symbol": "I", "unit": "ampere", "unit_symbol": "A", "note": "rate of charge flow"}, {"quantity": "Resistance", "symbol": "R", "unit": "ohm", "unit_symbol": "Ω", "note": "opposition to current"}, {"quantity": "Power", "symbol": "P", "unit": "watt", "unit_symbol": "W", "note": "energy per unit time"}, {"quantity": "Capacitance", "symbol": "C", "unit": "farad", "unit_symbol": "F", "note": "charge stored per volt"}, {"quantity": "Inductance", "symbol": "L", "unit": "henry", "unit_symbol": "H", "note": "opposition to change in current"}, {"quantity": "Charge", "symbol": "Q", "unit": "coulomb", "unit_symbol": "C", "note": "quantity of electricity"}, {"quantity": "Frequency", "symbol": "f", "unit": "hertz", "unit_symbol": "Hz", "note": "cycles per second"}, {"quantity": "Energy", "symbol": "E", "unit": "joule", "unit_symbol": "J", "note": "capacity to do work"}], "si_prefixes": [{"name": "pico", "symbol": "p", "factor": 1e-12}, {"name": "nano", "symbol": "n", "factor": 1e-09}, {"name": "micro", "symbol": "u", "factor": 1e-06}, {"name": "milli", "symbol": "m", "factor": 0.001}, {"name": "kilo", "symbol": "k", "factor": 1000.0}, {"name": "mega", "symbol": "M", "factor": 1000000.0}, {"name": "giga", "symbol": "G", "factor": 1000000000.0}], "laws": [{"id": "ohms_law", "name": "Ohm's Law", "formula": "V = I * R", "rearranged": ["I = V / R", "R = V / I"], "description": "Voltage across a resistor equals current times resistance."}, {"id": "power", "name": "Electrical Power", "formula": "P = V * I", "rearranged": ["P = I^2 * R", "P = V^2 / R"], "description": "Power dissipated or delivered."}, {"id": "series_resistance", "name": "Resistors in Series", "formula": "Rtot = R1 + R2 + ... + Rn", "description": "Series resistances add."}, {"id": "parallel_resistance", "name": "Resistors in Parallel", "formula": "1/Rtot = 1/R1 + 1/R2 + ... + 1/Rn", "description": "Parallel resistance is always less than the smallest branch."}, {"id": "series_capacitance", "name": "Capacitors in Series", "formula": "1/Ctot = 1/C1 + 1/C2 + ... + 1/Cn", "description": "Series capacitance behaves like parallel resistance."}, {"id": "parallel_capacitance", "name": "Capacitors in Parallel", "formula": "Ctot = C1 + C2 + ... + Cn", "description": "Parallel capacitances add."}, {"id": "voltage_divider", "name": "Voltage Divider", "formula": "Vout = Vin * R2 / (R1 + R2)", "description": "Output tapped between two series resistors."}, {"id": "kcl", "name": "Kirchhoff's Current Law", "formula": "sum(I_in) = sum(I_out)", "description": "Current into a node equals current out."}, {"id": "kvl", "name": "Kirchhoff's Voltage Law", "formula": "sum(V_around_loop) = 0", "description": "Voltages around any closed loop sum to zero."}, {"id": "rc_time_constant", "name": "RC Time Constant", "formula": "tau = R * C", "description": "Time to charge to ~63% of final voltage."}, {"id": "cap_energy", "name": "Capacitor Energy", "formula": "E = 0.5 * C * V^2", "description": "Energy stored in a capacitor."}, {"id": "ind_energy", "name": "Inductor Energy", "formula": "E = 0.5 * L * I^2", "description": "Energy stored in an inductor's magnetic field."}], "resistor_color_code": {"standard": "IEC 60062", "digits": [{"color": "black", "value": 0, "hex": "#000000"}, {"color": "brown", "value": 1, "hex": "#7b3f00"}, {"color": "red", "value": 2, "hex": "#e23b2e"}, {"color": "orange", "value": 3, "hex": "#ff7f0e"}, {"color": "yellow", "value": 4, "hex": "#f2c200"}, {"color": "green", "value": 5, "hex": "#2e8b3d"}, {"color": "blue", "value": 6, "hex": "#2f7fd1"}, {"color": "violet", "value": 7, "hex": "#7d4ec2"}, {"color": "grey", "value": 8, "hex": "#808080"}, {"color": "white", "value": 9, "hex": "#f5f5f5"}], "multipliers": [{"color": "black", "multiplier": 1}, {"color": "brown", "multiplier": 10}, {"color": "red", "multiplier": 100}, {"color": "orange", "multiplier": 1000}, {"color": "yellow", "multiplier": 10000}, {"color": "green", "multiplier": 100000}, {"color": "blue", "multiplier": 1000000}, {"color": "gold", "multiplier": 0.1}, {"color": "silver", "multiplier": 0.01}], "tolerances": [{"color": "brown", "tolerance_pct": 1}, {"color": "red", "tolerance_pct": 2}, {"color": "green", "tolerance_pct": 0.5}, {"color": "blue", "tolerance_pct": 0.25}, {"color": "violet", "tolerance_pct": 0.1}, {"color": "gold", "tolerance_pct": 5}, {"color": "silver", "tolerance_pct": 10}, {"color": "none", "tolerance_pct": 20}], "read_example": "4-band: band1=digit, band2=digit, band3=multiplier, band4=tolerance. Yellow-Violet-Red-Gold = 47 x 100 = 4700 ohm +/-5%."}, "passive_components": [{"id": "resistor", "symbol": "R", "unit": "ohm", "function": "Limits current / sets voltage", "schematic": "zigzag or rectangle", "polarized": false}, {"id": "capacitor", "symbol": "C", "unit": "farad", "function": "Stores charge, blocks DC / passes AC, smooths/decouples supply", "schematic": "two parallel lines (one curved if polarized)", "polarized": "electrolytic yes, ceramic no"}, {"id": "inductor", "symbol": "L", "unit": "henry", "function": "Stores energy in magnetic field, resists current change, filtering", "schematic": "series of loops", "polarized": false}, {"id": "diode", "symbol": "D", "unit": "-", "function": "One-way current (rectification, protection)", "schematic": "triangle + bar (cathode)", "polarized": true}, {"id": "led", "symbol": "D", "unit": "-", "function": "Light-emitting diode; needs current-limiting resistor", "schematic": "diode with arrows", "polarized": true}, {"id": "transformer", "symbol": "T", "unit": "-", "function": "Couples AC between windings, changes voltage", "schematic": "two coils with core lines", "polarized": false}], "active_components": [{"id": "bjt", "name": "Bipolar Junction Transistor", "terminals": ["base", "collector", "emitter"], "function": "Current-controlled switch/amplifier", "types": ["NPN", "PNP"]}, {"id": "mosfet", "name": "MOSFET", "terminals": ["gate", "drain", "source"], "function": "Voltage-controlled switch/amplifier; drives motors/power", "types": ["N-channel", "P-channel"]}, {"id": "voltage_regulator", "name": "Voltage Regulator / BEC", "function": "Produces a stable lower voltage (e.g. 5V/3.3V) from a higher input", "types": ["linear (LDO)", "switching (buck/boost)"]}, {"id": "ic", "name": "Integrated Circuit", "function": "Packaged circuit (MCU, op-amp, sensor, driver)", "packages": ["DIP", "SOIC", "QFP", "QFN", "BGA", "LGA"]}], "signal_types": [{"id": "analog", "description": "Continuous voltage representing a value (e.g. sensor output, composite video)."}, {"id": "digital", "description": "Discrete HIGH/LOW logic levels (e.g. 3.3V/0V)."}, {"id": "pwm", "description": "Pulse-width modulation: duty cycle encodes a value; drives motors/LEDs/servos."}, {"id": "differential", "description": "Two complementary lines (e.g. USB D+/D-, CAN) for noise immunity."}], "power_concepts": [{"id": "battery_capacity", "term": "Capacity (mAh / Ah)", "meaning": "Charge a pack can deliver; 1000mAh at 1A lasts ~1 hour (ideal)."}, {"id": "c_rating", "term": "C-rating", "meaning": "Max discharge as a multiple of capacity. Max current (A) = capacity(Ah) x C."}, {"id": "cell_count", "term": "S-count (series cells)", "meaning": "Number of LiPo cells in series; sets pack voltage. Nominal 3.7V, full 4.2V per cell."}, {"id": "bec", "term": "BEC / UBEC", "meaning": "Regulator providing 5V/9V rails to electronics from the battery."}, {"id": "decoupling", "term": "Decoupling / bulk capacitor", "meaning": "Cap across the supply that absorbs voltage spikes/ripple (low-ESR cap on ESC)."}], "common_protocols": [{"id": "i2c", "wires": 2, "type": "synchronous, addressed bus", "use": "sensors, displays"}, {"id": "spi", "wires": "3 + 1 CS/device", "type": "synchronous, fast", "use": "displays, flash, ADCs"}, {"id": "uart", "wires": 2, "type": "asynchronous serial", "use": "GPS, telemetry, modules"}, {"id": "pwm", "wires": 1, "type": "timing-based", "use": "servos, LEDs, legacy ESC"}, {"id": "dshot", "wires": 1, "type": "digital motor protocol", "use": "FC to ESC in drones"}], "sources": ["https://eepower.com/resistor-guide/resistor-standards-and-codes/resistor-color-code/", "https://www.digikey.com/en/resources/conversion-calculators/conversion-calculator-resistor-color-code", "https://lastminuteengineers.com/category/electronics/basic-electronics/", "https://cvrp.edu.in/wp-content/uploads/2024/06/FUNDAMENTALS-OF-ELECTRONICS-ENGINEERING_S.PATRA-_1ST-YEAR.pdf"]};
+
+// kb.js — runtime accessor for the electronics knowledge base.
+// Reads the baked-in data (kb-data.js, generated from data/electronics-kb/*.json) and
+// exposes small helpers so builds.js can pull specs, label text and wire colors *from the
+// data* instead of hardcoding them. Edit the JSON → re-run gen_kb.py → values flow through.
+
+// ---- component lookup ----
+function kb(id){
+  const c = COMPONENTS[id];
+  if(!c) console.warn(`[kb] unknown component id: "${id}"`);
+  return c || null;
+}
+function spec(id, key, fallback=''){
+  const c = COMPONENTS[id];
+  return (c && c.specs && c.specs[key] != null) ? c.specs[key] : fallback;
+}
+// Warn (don't throw) if a build references ids that aren't in the KB.
+function assertIds(ids){
+  const missing = (ids||[]).filter(id => !COMPONENTS[id]);
+  if(missing.length) console.warn('[kb] build references unknown component ids:', missing);
+  return missing.length === 0;
+}
+
+// ---- label subtitles, derived from real KB fields ----
+// Each formatter reads structured data so a JSON edit (e.g. a new I2C address) updates the UI.
+const LABEL_SUB = {
+  'esp32-wroom-32-devkit-v1': c => `${c.specs.wifi ? 'WiFi' : ''}${c.specs.bluetooth ? ' + BT' : ''} MCU`.trim(),
+  'bme280': c => `T/H/P · ${c.interfaces.i2c.default_address_hex}`,
+  'ssd1306-oled-128x64': c => `${String(c.specs.resolution_px).replace('x','×')} · ${c.interfaces.i2c.default_address_hex}`,
+  'brushless-motor-2207': c => `${c.specs.stator_width_mm}×${c.specs.stator_height_mm}mm stator`,
+  'fpv-esc-4in1': c => `4-in-1 · ${c.specs.input_voltage_cells.replace(' typical','')}`,
+  'fpv-flight-controller-f405': c => `${c.specs.mcu_class.split(' / ')[0]} · gyro+accel`,
+  'fpv-vtx': c => `${c.specs.band_ghz} GHz · SmartAudio`,
+  'fpv-camera': c => `analog · composite`,
+  'lipo-battery': c => `LiPo · ${c.specs.cell_full_v}V/cell`,
+  'esp32-cam': c => `${c.specs.mcu.split(' ')[0]} + ${c.specs.psram_mb}MB PSRAM`,
+  'ov2640': c => `${c.specs.megapixels}MP camera`,
+  'ftdi-programmer': c => `${c.specs.chip} · USB-serial`,
+  'arduino-uno': c => `${c.specs.mcu} · ${c.specs.logic_voltage_v}V`,
+  'servo-mg996r': c => `metal gear · ${c.specs.stall_torque_kgcm.split(',').pop().trim().split(' ')[0]}kg·cm`,
+  'servo-sg90': c => `9g micro · ${c.specs.stall_torque_kgcm.split(' ')[0]}kg·cm`,
+  'pca9685': c => `${c.specs.channels}ch PWM · ${c.interfaces.i2c.default_address_hex}`,
+  'mpu6050': c => `6-axis IMU · ${c.interfaces.i2c.default_address_hex}`,
+  'nema17-stepper': c => `${c.specs.step_angle_deg}° · ${c.specs.steps_per_rev} steps`,
+  'a4988-driver': c => `stepper · 1/16 µstep`,
+  'ws2812b': c => `addressable RGB · ${c.specs.supply_v}V`,
+  'ds3231-rtc': c => `RTC · ${c.interfaces.i2c.default_address_hex}`,
+  'raspberry-pi-4': c => `${c.specs.soc.replace('Broadcom ','')} · quad A72`,
+  'ssd-sata': c => `2.5" SATA SSD`,
+};
+// Generic fallback: derive a short subtitle from common fields, so a NEW component added
+// to components.json gets a reasonable label automatically (no per-id code needed).
+function genericSub(c){
+  const s = c.specs || {}, i = c.interfaces || {};
+  const addr = i.i2c && i.i2c.default_address_hex;
+  if(c.category === 'display' && s.resolution_px)
+    return `${String(s.resolution_px).replace('x','×')}${addr ? ' · ' + addr : ''}`;
+  if(addr) return `${c.category} · ${addr}`;
+  const v = s.recommended_supply_v || s.supply_v || s.logic_voltage_v || s.voltage_v;
+  if(v) return `${c.category} · ${v}V`;
+  return c.category || null;
+}
+function labelSub(id){
+  const c = COMPONENTS[id];
+  if(!c) return null;
+  const f = LABEL_SUB[id];
+  try { return f ? f(c) : genericSub(c); } catch(e){ return genericSub(c); }
+}
+
+// ---- wire colors, resolved from the KB color table ----
+// Short aliases → keys in wiring.json wire_color_codes, so builds read like a wiring diagram.
+const COLOR_ALIAS = {
+  power:'power_positive', vplus:'power_positive', red:'power_positive',
+  ground:'power_ground', gnd:'power_ground', black:'power_ground',
+  video:'signal_video', yellow:'signal_video',
+  sda:'i2c_sda', blue:'i2c_sda',
+  scl:'i2c_scl',
+  bus:'i2c_bus', teal:'i2c_bus',
+  uart_tx:'uart_tx', uart_rx:'uart_rx',
+  signal:'signal',
+  motor:'motor_phase',
+  ribbon:'ribbon', orange:'ribbon',
+  neutral:'neutral', gray:'neutral', grey:'neutral', cap:'neutral',
+};
+function wireColor(key){
+  const codes = WIRING.wire_color_codes || {};
+  const resolved = codes[key] ? key : (COLOR_ALIAS[key] || key);
+  const entry = codes[resolved];
+  if(!entry){ console.warn(`[kb] unknown wire color: "${key}"`); return '#888'; }
+  return entry.hex;
+}
+
+// ---- wire gauge → render radius (bonus: lets geometry scale wires from data) ----
+function gauge(awg){
+  return (WIRING.wire_gauges.tiers || []).find(t => t.awg === awg) || null;
+}
+
+// ---- resistor color bands, computed from a value (IEC 60062, 4-band) ----
+// Reads ee_fundamentals.resistor_color_code so a 3D resistor's stripes match the real
+// standard for ANY value — e.g. resistorBands(220) → red·red·brown·gold. Returns
+// [{color,hex}] (2 digit bands + multiplier + 5% tolerance) so geometry + labels stay in sync.
+function resistorBands(ohms){
+  const rc = (EE && EE.resistor_color_code) || {};
+  const digits = rc.digits || [], mults = rc.multipliers || [];
+  if(!digits.length || !mults.length || !(ohms > 0)) return [];
+  const hexOf = name => { const d = digits.find(x => x.color === name);
+    return d ? d.hex : ({ gold:'#d8a64a', silver:'#c0c0c0', black:'#0a0a0a' }[name] || '#999'); };
+  // bring value to two significant figures: v ∈ [10,100), multiplier = ×10^k
+  let v = ohms, mult = 1;
+  while(v >= 100){ v /= 10; mult *= 10; }
+  while(v > 0 && v < 10){ v *= 10; mult /= 10; }
+  const D = Math.round(v), d1 = Math.floor(D / 10), d2 = D % 10;
+  const multColor = (mults.find(m => m.multiplier === mult) || {}).color || 'black';
+  const band = name => ({ color:name, hex:hexOf(name) });
+  return [ band(digits[d1] && digits[d1].color), band(digits[d2] && digits[d2].color),
+           band(multColor), band('gold') ];
+}
+// Human-readable band names, e.g. "red·red·brown" — handy for a label subtitle.
+function bandNames(ohms){
+  return resistorBands(ohms).slice(0, 3).map(b => b.color).filter(Boolean).join('·');
+}
+
+// ---- learning concepts: normalize a law / signal / protocol / power term by id ----
+// Powers the per-build "concepts" panel — teach the principle behind each build from the KB.
+function concept(id){
+  const E = EE || {};
+  const law = (E.laws||[]).find(x=>x.id===id);
+  if(law) return { id, name:law.name, formula:law.formula, detail:law.description };
+  const pc = (E.power_concepts||[]).find(x=>x.id===id);
+  if(pc) return { id, name:pc.term, detail:pc.meaning };
+  const proto = (E.common_protocols||[]).find(x=>x.id===id);
+  if(proto) return { id, name:id.toUpperCase(), detail:`${proto.wires}-wire · ${proto.type} · ${proto.use}` };
+  const sig = (E.signal_types||[]).find(x=>x.id===id);
+  if(sig) return { id, name:id.toUpperCase(), detail:sig.description };
+  const act = (E.active_components||[]).find(x=>x.id===id);
+  if(act) return { id, name:act.name||id, detail:act.function };
+  const pas = (E.passive_components||[]).find(x=>x.id===id);
+  if(pas) return { id, name:id[0].toUpperCase()+id.slice(1), detail:pas.function };
+  console.warn(`[kb] unknown concept id: "${id}"`); return null;
+}
+
+// ===== engine =====
+// EduReels engine — a reusable 3D build runtime.
+// Persistent: renderer, scene, camera, controls, environment, lights, label system, narration.
+// Swappable: call loadBuild(def) to render a build; def.build(ctx) creates the geometry,
+// def.steps drives the assembly animation, def.labels are the callouts.
+
+function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocus }){
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  camera.position.set(3.8, 2.6, 4.6);
+
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.style.position='absolute'; renderer.domElement.style.inset='0';
+  mountEl.appendChild(renderer.domElement);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  function resize(){ const w=mountEl.clientWidth||1, h=mountEl.clientHeight||1; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); if(typeof composer!=='undefined') composer.setSize(w,h); }
+  addEventListener('resize', resize);
+
+  scene.add(new THREE.HemisphereLight(0xbfe9ff, 0x06070b, 0.45));
+  const key=new THREE.DirectionalLight(0xffffff,2.05); key.position.set(4.5,7.5,4.5);
+  key.castShadow=true; key.shadow.mapSize.set(2048,2048);
+  { const sc=key.shadow.camera; sc.near=0.5; sc.far=32; sc.left=sc.bottom=-4.4; sc.right=sc.top=4.4; sc.updateProjectionMatrix(); }
+  key.shadow.bias=-0.0004; key.shadow.normalBias=0.018; key.shadow.radius=6; scene.add(key);
+  const rim=new THREE.DirectionalLight(0x46e0c0,1.0); rim.position.set(-5,2,-4); scene.add(rim);
+  const fill=new THREE.DirectionalLight(0x3a7bd5,0.5); fill.position.set(-3,-2,3); scene.add(fill);
+
+  const controls=new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.enablePan=false;
+  controls.minDistance=2.0; controls.maxDistance=14; controls.autoRotate=true; controls.autoRotateSpeed=0.8; controls.target.set(0,0.28,0);
+
+  // studio look: real soft shadows land on a transparent ShadowMaterial ground catcher (only the
+  // shadow renders, so the page's CSS backdrop shows through). Parts also cast onto each other / the board.
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.ShadowMaterial({opacity:0.36}));
+  ground.rotation.x=-Math.PI/2; ground.position.y=-0.045; ground.receiveShadow=true; ground.renderOrder=-1; scene.add(ground);
+  // faint ambient-occlusion blob directly under the model adds soft grounding the directional shadow can't
+  const _aoTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+    const g=x.createRadialGradient(128,128,6,128,128,128); g.addColorStop(0,'rgba(0,0,0,0.30)'); g.addColorStop(0.5,'rgba(0,0,0,0.12)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=g; x.fillRect(0,0,256,256); return new THREE.CanvasTexture(c); })();
+  const aoBlob=new THREE.Mesh(new THREE.PlaneGeometry(4.2,4.2), new THREE.MeshBasicMaterial({map:_aoTex,transparent:true,depthWrite:false}));
+  aoBlob.rotation.x=-Math.PI/2; aoBlob.position.y=-0.042; aoBlob.renderOrder=-2; scene.add(aoBlob);
+
+  // ---- shared materials + textures ----
+  function makeCarbon(){
+    const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+    x.fillStyle='#0c0d11'; x.fillRect(0,0,128,128); const cell=16;
+    for(let i=0;i<8;i++) for(let j=0;j<8;j++){ const over=(i+j)%2===0; x.fillStyle=over?'#181b22':'#101218'; x.fillRect(i*cell,j*cell,cell,cell);
+      x.strokeStyle='rgba(130,140,155,0.10)'; x.lineWidth=1.4; x.beginPath();
+      if(over){ x.moveTo(i*cell,j*cell+cell); x.lineTo(i*cell+cell,j*cell);} else { x.moveTo(i*cell,j*cell); x.lineTo(i*cell+cell,j*cell+cell);} x.stroke(); }
+    const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); t.anisotropy=4; return t;
+  }
+  const carbonTex=makeCarbon();
+  // measured bare-metal F0 base colors (LINEAR RGB, metalness=1) from physically-based refs (Lagarde / physicallybased.info)
+  // → real copper/gold/aluminium/nickel/steel. Applied in linear space (hex would desaturate); needs the env map (have PMREM).
+  const metalMat=(r,g,b,rough,emi=1.3)=>{ const m=new THREE.MeshStandardMaterial({roughness:rough,metalness:1.0,envMapIntensity:emi,transparent:true}); m.color.setRGB(r,g,b,THREE.LinearSRGBColorSpace); return m; };
+  const M = {
+    carbon: () => new THREE.MeshPhysicalMaterial({ color:0x15171c, map:carbonTex, roughness:0.5, metalness:0.25, clearcoat:0.7, clearcoatRoughness:0.35, anisotropy:0.45, anisotropyRotation:Math.PI/4, transparent:true }),
+    alu:    () => metalMat(0.913,0.921,0.925, 0.24, 1.35),
+    steel:  () => metalMat(0.669,0.639,0.598, 0.32, 1.25),
+    copper: () => metalMat(0.955,0.637,0.538, 0.30, 1.35),
+    magnet: () => new THREE.MeshStandardMaterial({ color:0x3a3e45, roughness:0.5, metalness:0.7, envMapIntensity:1.1, transparent:true }),
+    anod:   () => new THREE.MeshPhysicalMaterial({ color:0x16181d, roughness:0.4, metalness:0.6, clearcoat:0.45, clearcoatRoughness:0.32, envMapIntensity:1.1, transparent:true }),
+    rubber: () => new THREE.MeshStandardMaterial({ color:0x0c0d10, roughness:0.85, metalness:0.0, transparent:true }),
+    // PCBs: FR4 with a glossy soldermask → MeshPhysical + clearcoat. Green ≈ #008C4A (research-sourced).
+    pcbEsc: () => new THREE.MeshPhysicalMaterial({ color:0x163a5e, roughness:0.42, metalness:0.25, clearcoat:0.5, clearcoatRoughness:0.3, envMapIntensity:1.0, transparent:true }),
+    pcbFc:  () => new THREE.MeshPhysicalMaterial({ color:0x0b7a3f, roughness:0.42, metalness:0.2, clearcoat:0.55, clearcoatRoughness:0.28, envMapIntensity:1.0, transparent:true }),
+    pcbBlue:() => new THREE.MeshPhysicalMaterial({ color:0x1d4488, roughness:0.42, metalness:0.25, clearcoat:0.5, clearcoatRoughness:0.3, envMapIntensity:1.0, transparent:true }),
+    pcbPurple:()=> new THREE.MeshPhysicalMaterial({ color:0x6a3199, roughness:0.42, metalness:0.25, clearcoat:0.5, clearcoatRoughness:0.3, envMapIntensity:1.0, transparent:true }),
+    pcbBlack:()=> new THREE.MeshPhysicalMaterial({ color:0x14171c, roughness:0.5, metalness:0.3, clearcoat:0.5, clearcoatRoughness:0.32, envMapIntensity:1.0, transparent:true }),
+    plastic:() => new THREE.MeshPhysicalMaterial({ color:0xe6e7e2, roughness:0.62, metalness:0.0, ior:1.53, clearcoat:0.25, clearcoatRoughness:0.45, transparent:true }),
+    shield: () => metalMat(0.697,0.641,0.563, 0.30, 1.35),
+    glass:  () => new THREE.MeshPhysicalMaterial({ color:0x05080d, roughness:0.08, metalness:0.2, clearcoat:1, transparent:true }),
+    ffc:    () => new THREE.MeshStandardMaterial({ color:0xcaa46a, roughness:0.6, metalness:0.1, transparent:true }),
+    chip:   () => new THREE.MeshStandardMaterial({ color:0x0a0b0e, roughness:0.4, metalness:0.5, transparent:true }),
+    gold:   () => metalMat(1.0,0.766,0.336, 0.28, 1.4),
+    header: () => new THREE.MeshStandardMaterial({ color:0x141414, roughness:0.5, metalness:0.4, transparent:true }),
+    prop:   () => new THREE.MeshPhysicalMaterial({ color:0x46e0c0, roughness:0.25, metalness:0.0, clearcoat:0.6, transparent:true, opacity:0.9 }),
+    lens:   () => new THREE.MeshStandardMaterial({ color:0x2b6cff, roughness:0.08, metalness:0.3, emissive:0x0d1b40, transparent:true }),
+    batt:   () => new THREE.MeshPhysicalMaterial({ color:0xd23636, roughness:0.45, metalness:0.1, clearcoat:0.5, transparent:true }),
+    accent: () => new THREE.MeshStandardMaterial({ color:0x46e0c0, roughness:0.4, metalness:0.6, emissive:0x0d3b32, transparent:true }),
+    dark:   () => new THREE.MeshStandardMaterial({ color:0x0a0b0d, roughness:0.7, metalness:0.3, transparent:true }),
+    cap:    () => metalMat(0.913,0.921,0.925, 0.34, 1.25),
+  };
+  const WIRE = { red:0xe23b3b, black:0x14171c, yellow:0xf4c430, white:0xd6dde4, blue:0x3a8bff, green:0x46e0c0, gray:0x8b93a0, orange:0xe8923a };
+
+  const box=(w,h,d,mat)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  const rbox=(w,h,d,r,mat)=>new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.max(0.001,Math.min(r,w/2-0.002,h/2-0.002,d/2-0.002))),mat);
+  const cyl=(rt,rb,h,mat,seg=20)=>new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);
+  function roundedRect(w,d,r){ const s=new THREE.Shape(); const x=-w/2,y=-d/2; r=Math.min(r,w/2,d/2);
+    s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+d-r); s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);
+    s.lineTo(x+r,y+d); s.quadraticCurveTo(x,y+d,x,y+d-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); return s; }
+  function plate(w,d,th,mat,r=0.05){ const geo=new THREE.ExtrudeGeometry(roundedRect(w,d,r),{depth:th,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.008,bevelSegments:1,steps:1});
+    geo.rotateX(-Math.PI/2); geo.translate(0,-th/2,0); return new THREE.Mesh(geo,mat); }
+
+  // ---- per-build state ----
+  let buildGroup=null, parts=[], spinners=[], STEPS=[], LABELS=[];
+  let current=0, stepTime=0, playing=true, muted=true, started=false;
+  let focus=null, curCam=null;
+  const REVEAL=0.75, DWELL=1.25, OVERVIEW_HOLD=2.6, easeOut=p=>1-Math.pow(1-p,3);
+
+  function v(x,y,z){ return new THREE.Vector3(x,y,z); }
+  function part(step, fromOffset, g, opts={}){
+    const off = Array.isArray(fromOffset)? new THREE.Vector3(...fromOffset) : fromOffset;
+    g.userData.step=step; g.userData.from=off.clone(); g.userData.home=g.position.clone();
+    const mats=[]; g.traverse(o=>{ if(o.material){ o.material.userData.base=(o.material.opacity??1); mats.push(o.material);} });
+    g.userData.mats=mats; parts.push(g); if(opts.spin) spinners.push(g); buildGroup.add(g); return g;
+  }
+  function wire(step,a,b,colorHex,r=0.016){
+    const A=Array.isArray(a)?new THREE.Vector3(...a):a.clone(), B=Array.isArray(b)?new THREE.Vector3(...b):b.clone();
+    const len=A.distanceTo(B), mid=A.clone().add(B).multiplyScalar(0.5);
+    mid.y += Math.min(0.09, len*0.16) + 0.015; // gentle silicone-wire arc
+    const curve=new THREE.QuadraticBezierCurve3(A,mid,B);
+    const mwire=new THREE.MeshStandardMaterial({color:colorHex,roughness:0.38,metalness:0.05,transparent:true});
+    const g=new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,r,8,false), mwire));
+    for(const P of [A,B]){ const bl=new THREE.Mesh(new THREE.SphereGeometry(r*1.6,8,6), mwire); bl.position.copy(P); g.add(bl); }
+    return part(step, [0,0.12,0], g);
+  }
+  const ctx = { THREE, M, WIRE, box, rbox, cyl, plate, roundedRect, v, group:()=>new THREE.Group(), part, wire };
+
+  function disposeGroup(g){ g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } }); }
+
+  function applyPart(g,p){ const from=g.userData.from, home=g.userData.home;
+    g.position.lerpVectors(from.clone().add(home), home, p); const s=0.82+0.18*p; g.scale.set(s,s,s);
+    g.userData.mats.forEach(m=>{ m.opacity=m.userData.base*p; }); }
+
+  function speak(text){ if(muted||!text||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance(text); u.rate=1.06; u.pitch=1.0; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }catch(e){} }
+
+  function emitStep(){ const isOv=current===STEPS.length-1;
+    if(labelsEl) labelsEl.classList.toggle('on',isOv); if(leadersEl) leadersEl.classList.toggle('on',isOv);
+    const s=STEPS[current]||['',''];
+    onStep && onStep({ index:current, total:STEPS.length, title:s[0],
+      descHtml:(s[1]||'').replace(/Reverse polarity = dead ESC\./,'<span class="warn">Reverse polarity = dead ESC.</span>'),
+      isOverview:isOv });
+  }
+  function setStep(k){ if(!STEPS.length) return; current=Math.max(0,Math.min(STEPS.length-1,k)); stepTime=0;
+    parts.forEach(g=>{ const st=g.userData.step; if(st<current){g.visible=true;applyPart(g,1);} else if(st===current){g.visible=true;applyPart(g,0);} else {g.visible=false;} });
+    emitStep(); speak((STEPS[current]||[])[2] || (STEPS[current]||[])[0]);
+  }
+
+  function updateLabels(){ if(!labelsEl||!LABELS.length) return; const W=mountEl.clientWidth, H=mountEl.clientHeight;
+    // right column sits inboard of the TikTok action rail (≈64px wide on the right edge) so labels never clip under it
+    const colX={L:80,R:W-126}, leftSlots=[0.27,0.42,0.57,0.72], rightSlots=[0.27,0.42,0.57,0.72];
+    LABELS.forEach(L=>{ if(!L.div) return; const pos=L.a(); const p=pos.clone().project(camera); const onScreen=p.z<1;
+      const ax=(p.x*0.5+0.5)*W, ay=(-p.y*0.5+0.5)*H, lx=colX[L.side], ly=(L.side==='L'?leftSlots:rightSlots)[L.slot]*H;
+      const edgeX=lx+(L.side==='L'?64:-64);
+      L.div.style.display=onScreen?'block':'none'; L.line.style.display=onScreen?'block':'none'; L.dot.style.display=onScreen?'block':'none';
+      L.div.style.left=lx+'px'; L.div.style.top=ly+'px';
+      L.line.setAttribute('x1',ax); L.line.setAttribute('y1',ay); L.line.setAttribute('x2',edgeX); L.line.setAttribute('y2',ly);
+      L.dot.setAttribute('cx',ax); L.dot.setAttribute('cy',ay); }); }
+
+  const SVGNS='http://www.w3.org/2000/svg';
+  function buildLabelDOM(){ if(!labelsEl||!leadersEl) return; labelsEl.innerHTML=''; leadersEl.innerHTML='';
+    LABELS.forEach(L=>{ const d=document.createElement('div'); d.className='label'; d.innerHTML=`<b>${L.t}</b>${L.s||''}`; d.onclick=()=>focusAnchor(L); labelsEl.appendChild(d); L.div=d;
+      L.line=document.createElementNS(SVGNS,'line'); L.dot=document.createElementNS(SVGNS,'circle'); L.dot.setAttribute('r','2.5'); leadersEl.appendChild(L.line); leadersEl.appendChild(L.dot); }); }
+
+  function focusAnchor(L){ const A=L.a(); const off=new THREE.Vector3(1.1,0.85,1.35).normalize().multiplyScalar(1.05);
+    focus={ pos:A.clone().add(off), target:A.clone() }; controls.autoRotate=false; playing=false; if(window.speechSynthesis) window.speechSynthesis.cancel();
+    if(labelsEl) labelsEl.classList.add('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.toggle('active', x===L));
+    onFocus && onFocus({ t:L.t, s:L.s }); }
+  function resetView(){ focus=null; controls.autoRotate=true; if(curCam){ camera.position.set(...curCam.pos); controls.target.set(...curCam.target); controls.update(); } if(labelsEl){ labelsEl.classList.remove('focusing'); LABELS.forEach(x=>x.div&&x.div.classList.remove('active')); } emitStep(); onFocus && onFocus(null); }
+
+  function loadBuild(def){
+    if(window.speechSynthesis) window.speechSynthesis.cancel();
+    if(buildGroup){ scene.remove(buildGroup); disposeGroup(buildGroup); }
+    parts=[]; spinners=[]; current=0; stepTime=0; playing=true;
+    STEPS = def.steps || [];
+    LABELS = (def.labels||[]).map(L=>({ ...L, a: Array.isArray(L.a)? (()=>new THREE.Vector3(...L.a)) : L.a }));
+    buildLabelDOM();
+    buildGroup=new THREE.Group(); scene.add(buildGroup);
+    def.build(ctx);
+    buildGroup.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } }); // real shadows on every part
+    const cam=def.camera||{}; const cp=cam.pos||[3.8,2.6,4.6], ct=cam.target||[0,0.28,0];
+    curCam={pos:cp, target:ct}; focus=null; controls.autoRotate=true;
+    camera.position.set(...cp); controls.target.set(...ct); controls.update();
+    if(onFocus) onFocus(null);
+    setStep(0);
+  }
+
+  // ---- post-processing: subtle bloom (emissive LED/accent glow) + SMAA edge AA; OutputPass does tone-map + color LAST ----
+  const _iw=Math.max(2,mountEl.clientWidth||2), _ih=Math.max(2,mountEl.clientHeight||2);
+  const composer=new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene,camera));
+  // SSAO — crevice/contact ambient occlusion; tuned for this scene's small world units (~0.1–2), far below the pass's default radius of 8
+  const ssao=new SSAOPass(scene,camera,_iw,_ih);
+  ssao.kernelRadius=0.5; ssao.minDistance=0.0012; ssao.maxDistance=0.05;
+  composer.addPass(ssao);
+  const bloom=new UnrealBloomPass(new THREE.Vector2(_iw,_ih), 0.26, 0.45, 1.0); // strength · radius · threshold (1.0 → only HDR emissives bloom, not diffuse whites)
+  composer.addPass(bloom);
+  composer.addPass(new SMAAPass(_iw,_ih));
+  composer.addPass(new OutputPass());
+
+  let lastW=0, lastH=0;
+  const clock=new THREE.Clock();
+  function tick(){ const dt=Math.min(clock.getDelta(),0.05);
+    const cw=mountEl.clientWidth, ch=mountEl.clientHeight; if(cw&&ch&&(cw!==lastW||ch!==lastH)){ lastW=cw; lastH=ch; resize(); }
+    if(STEPS.length){ if(playing) stepTime+=dt;
+      const p=Math.min(1,stepTime/REVEAL), e=easeOut(p);
+      parts.forEach(g=>{ if(g.userData.step===current) applyPart(g,e); });
+      onProgress && onProgress(current, e, STEPS.length);
+      spinners.forEach(g=>{ if(g.userData.step<current||(g.userData.step===current&&p>=1)) g.rotation.y+=dt*8; });
+      if(playing && stepTime>REVEAL+DWELL){ if(current<STEPS.length-1) setStep(current+1); else if(stepTime>REVEAL+OVERVIEW_HOLD) setStep(0); }
+      if(current===STEPS.length-1) updateLabels();
+    }
+    if(focus){ camera.position.lerp(focus.pos,0.12); controls.target.lerp(focus.target,0.12); }
+    controls.update(); composer.render(); requestAnimationFrame(tick);
+  }
+  resize(); tick();
+
+  return {
+    loadBuild, setStep, next:()=>setStep(current+1), prev:()=>setStep(current-1),
+    togglePlay:()=>{ playing=!playing; if(!playing&&window.speechSynthesis) window.speechSynthesis.cancel(); return playing; },
+    setPlaying:(b)=>{ playing=b; if(!b&&window.speechSynthesis) window.speechSynthesis.cancel(); },
+    isPlaying:()=>playing,
+    setMuted:(b)=>{ muted=b; if(b&&window.speechSynthesis) window.speechSynthesis.cancel(); }, isMuted:()=>muted,
+    restart:()=>setStep(0), resize, view:{camera,controls}, current:()=>current,
+    resetView, focusLabel:(i)=>{ if(LABELS[i]) focusAnchor(LABELS[i]); }, gotoOverview:()=>setStep(STEPS.length-1),
+    labelList:()=>LABELS.map(L=>({t:L.t,s:L.s})), isFocused:()=>!!focus,
+  };
+}
+
+// ===== builds =====
+// Build definitions for the EduReels feed. Each def: meta + steps([title,desc,narration]) + labels + build(ctx).
+// Accuracy lives in the knowledge base (data/electronics-kb/*.json): label subtitles, wiring text and
+// wire colors are pulled from it by component id via kb.js. Geometry stays stylized.
+
+// Render a through-hole resistor whose color stripes are COMPUTED from the value via the KB
+// color-code table (IEC 60062) — pass any Ω and the bands are correct. Returns a group lying
+// along X (leads on ±x), so builds just position/rotate it. `ctx` is the build context.
+function makeResistor(ctx, ohms, len=0.32, rad=0.05){
+  const {cyl,group,M}=ctx; const THREE=ctx.THREE;
+  const g=group();
+  const bodyMat=new THREE.MeshStandardMaterial({color:0xd8c8a0,roughness:0.62,metalness:0.05,transparent:true});
+  const body=cyl(rad,rad,len,bodyMat,18); body.rotation.z=Math.PI/2; g.add(body);
+  // slightly domed ends so it reads as a real axial component
+  for(const sx of [-1,1]){ const cap=cyl(rad*0.96,rad*0.78,len*0.12,bodyMat,18); cap.rotation.z=Math.PI/2; cap.position.x=sx*len*0.44; g.add(cap); }
+  const bands=resistorBands(ohms); const span=len*0.5;
+  // place the 4 bands grouped toward one end, like a real resistor
+  const xs=[-span*0.62,-span*0.4,-span*0.18, span*0.5];
+  bands.forEach((b,i)=>{ if(!b||!b.hex) return;
+    const m=new THREE.MeshStandardMaterial({color:new THREE.Color(b.hex),roughness:0.45,metalness:0.05,transparent:true});
+    const ring=cyl(rad*1.06,rad*1.06,len*0.07,m,18); ring.rotation.z=Math.PI/2; ring.position.x=xs[i]; g.add(ring); });
+  for(const sx of [-1,1]){ const lead=cyl(0.012,0.012,len*0.7,M.alu(),8); lead.rotation.z=Math.PI/2; lead.position.x=sx*(len*0.5+len*0.35); g.add(lead); }
+  return g;
+}
+
+// Resolve a label's subtitle from the KB (by `comp` id) unless an explicit `s` override is given.
+const mkLabels = rows => rows.map(r => ({
+  t: r.t, comp: r.comp || null, side: r.side, slot: r.slot, a: r.a,
+  s: r.s != null ? r.s : (r.comp ? (labelSub(r.comp) || '') : ''),
+}));
+// Resolve wiring-row colors from the KB color table (semantic key → hex).
+const mkWiring = rows => rows.map(([t, key]) => [t, wireColor(key)]);
+// Per-build wire palette, sourced from the KB so 3D wires match the legend.
+const kbWire = () => ({
+  red: wireColor('power'), black: wireColor('ground'), yellow: wireColor('video'),
+  white: wireColor('motor'), blue: wireColor('signal'), green: wireColor('uart_rx'),
+  gray: wireColor('neutral'), orange: wireColor('ribbon'),
+});
+// Resolve a build's relevant EE concepts from the KB (laws/signals/protocols/power terms).
+const mkConcepts = ids => ids.map(concept).filter(Boolean);
+// Reusable canvas→texture for silkscreen / printed labels / decals (PCB markings, battery wraps, antenna traces).
+const mkCanvasTex = (THREE, w, h, draw) => { const cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d')); const t=new THREE.CanvasTexture(cv); t.anisotropy=4; t.colorSpace=THREE.SRGBColorSpace; return t; };
+// breadboard ± power-rail markings (red + / blue −, both ends) — printed-board authenticity
+const addRailMarks = (THREE, g, hx) => {
+  const tex=(sym,hex)=>mkCanvasTex(THREE,64,64,x=>{ x.fillStyle=hex; x.font='bold 54px Arial,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(sym,32,34); });
+  const plus=tex('+','#e0584a'), minus=tex('−','#5a9fe0');
+  [[0.41,plus],[-0.41,minus]].forEach(([z,t])=>{ for(const sx of [-1,1]){ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.075,0.075), new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(sx*hx,0.124,z); g.add(m); } });
+};
+
+const fpvDrone = {
+  id:'fpv', title:'FPV Freestyle Drone', handle:'@build.fpv', subtitle:'SpeedyBee F405 V3 · 5″ analog',
+  badge:'real specs · cutaway 3D',
+  sources:[{name:'SpeedyBee',url:'https://www.speedybee.com/speedybee-f405-v3-bls-50a-30x30-fc-esc-stack/'},{name:'ExpressLRS',url:'https://www.expresslrs.org/quick-start/receivers/wiring-up/'}],
+  bom:[
+    ['SpeedyBee F405 V3 FC + 50A ESC stack','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=speedybee+f405+v3+stack','~$58'],
+    ['iFlight XING 2207 motors (set of 4)','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=iflight+xing+2207','~$66'],
+    ['Gemfan 5" tri-blade propellers','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=gemfan+5+inch+tri','~$3'],
+    ['Caddx Ratel 2 FPV camera','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=caddx+ratel+2','~$35'],
+    ['5.8GHz analog VTX (SmartAudio)','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=analog+vtx+smartaudio','~$25'],
+    ['CNHL 1500mAh 6S 120C LiPo','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=cnhl+1500+6s','~$25'],
+    ['ExpressLRS receiver','GetFPV','https://www.getfpv.com/catalogsearch/result/?q=expresslrs+receiver','~$20'],
+  ],
+  components:['fpv-flight-controller-f405','fpv-esc-4in1','brushless-motor-2207','propeller-5inch','fpv-vtx','fpv-camera','lipo-battery','connector-xt60'],
+  concepts: mkConcepts(['dshot','c_rating','decoupling','bec','mosfet']),
+  camera:{ pos:[3.5,3.0,4.2], target:[0,0.18,0] },
+  steps:[
+    ['5″ freestyle frame','Carbon X-frame + alu standoffs + camera cage.','Every build starts with the frame — a stiff carbon X that everything bolts to.'],
+    ['Motors (cutaway)','iFlight XING-E 2207 · 1800 KV · 12N14P. Cutaway shows the stator windings + 14-magnet bell.','Four brushless motors. This cutaway shows the copper stator windings and the magnet bell that spins around them.'],
+    ['ESC + FC stack','SpeedyBee BLS 50A 4-in-1 ESC + F405 V3 flight controller, soft-mounted.','The stack: a four-in-one ESC drives the motors, and the F405 flight controller is the brain.'],
+    ['Camera · VTX · RX','Caddx Ratel 2 cam, 5.8 GHz VTX, ExpressLRS receiver.','Add the FPV camera, the video transmitter, and the ExpressLRS radio receiver.'],
+    ['Propellers','5″ tri-blade — two CW, two CCW.','Tri-blade props — two spin each way for balanced thrust.'],
+    ['Power: battery → ESC','XT60 → ESC VBAT/GND + 1500 µF cap. RED=+, BLACK=−. Reverse polarity = dead ESC.','Solder the LiPo to the ESC — red to plus, black to minus, with a capacitor across the pads.'],
+    ['Signal wiring','Stack cable + 3-phase motors + camera/VTX + ELRS on UART2.','Wire it up: the stack cable, motor phases, the video, and the receiver on UART two.'],
+    ['✅ Wired FPV drone','Sourced from SpeedyBee + ExpressLRS docs. Verify your board revision.','And that is a complete five-inch FPV freestyle quad.'],
+  ],
+  labels: mkLabels([
+    {t:'F405 V3 FC',comp:'fpv-flight-controller-f405',a:[0,0.44,0],side:'L',slot:0},
+    {t:'BLS 50A ESC',comp:'fpv-esc-4in1',a:[0.18,0.16,0],side:'L',slot:1},
+    {t:'Analog VTX',comp:'fpv-vtx',a:[0,0.64,-0.42],side:'L',slot:2},
+    {t:'Motor cutaway',comp:'brushless-motor-2207',s:`12N14P · ${spec('brushless-motor-2207','stator_width_mm')}×${spec('brushless-motor-2207','stator_height_mm')}mm stator`,a:[-1.06,0.44,-1.06],side:'L',slot:3},
+    {t:'LiPo 6S',comp:'lipo-battery',s:'XT60 → VBAT',a:[0,0.8,0],side:'R',slot:0},
+    {t:'Caddx Ratel 2',comp:'fpv-camera',s:'video → CAM',a:[0,0.3,0.52],side:'R',slot:1},
+    {t:'ExpressLRS RX',s:'CRSF · UART2',a:[0,0.62,0.34],side:'R',slot:2},
+  ]),
+  wiring: mkWiring([
+    ['LiPo + → ESC VBAT','power'],
+    ['LiPo − → ESC GND','ground'],
+    ['1500µF cap across VBAT / GND','neutral'],
+    ['ESC ↔ FC — 8-pin stack cable','neutral'],
+    ['   · M1–M4 signals + VBAT + GND + telem (UART5)','neutral'],
+    ['Each motor: 3 phase wires → ESC','motor'],
+    ['Cam 5V → FC 5V','power'],
+    ['Cam GND → FC GND','ground'],
+    ['Cam video → FC CAM','video'],
+    ['VTX 9V → FC 9V · GND → GND','power'],
+    ['VTX video ← FC VTX pad','video'],
+    ['VTX SmartAudio → FC TX (UART)','uart_tx'],
+    ['RX 5V / GND → FC 5V / GND','power'],
+    ['RX TX → FC R2 (UART2 RX)','uart_tx'],
+    ['RX RX → FC T2 (UART2 TX)','uart_rx'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const R=1.5, ST=0.3, TOPY=0.52; // motor radius · standoff x/z offset · top-plate height
+    const dirs=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>new THREE.Vector3(x,0,z).normalize());
+    // 0 — assembled carbon frame: bottom plate, 4 arms merged into the center, motor mounts, standoffs, top plate, camera cage
+    { const g=group();
+      g.add(plate(0.94,0.94,0.06,M.carbon(),0.2));
+      dirs.forEach(d=>{ const ang=Math.atan2(-d.z,d.x);
+        const arm=plate(1.74,0.32,0.055,M.carbon(),0.13); arm.position.copy(d).multiplyScalar(R*0.5); arm.position.y=0.0; arm.rotation.y=ang; g.add(arm);
+        const pad=cyl(0.22,0.23,0.055,M.carbon(),30); pad.position.copy(d).multiplyScalar(R); pad.position.y=0.028; g.add(pad);
+        const ring=cyl(0.17,0.17,0.014,M.anod(),28); ring.position.copy(d).multiplyScalar(R); ring.position.y=0.062; g.add(ring);
+        for(let k=0;k<4;k++){ const a=k/4*Math.PI*2+0.4; const sc=cyl(0.02,0.02,0.022,M.alu(),8); sc.position.copy(d).multiplyScalar(R); sc.position.x+=Math.cos(a)*0.11; sc.position.z+=Math.sin(a)*0.11; sc.position.y=0.06; g.add(sc); } });
+      [[ST,ST],[ST,-ST],[-ST,ST],[-ST,-ST]].forEach(([x,z])=>{ const s=cyl(0.05,0.05,TOPY,M.alu(),20); s.position.set(x,TOPY/2,z); g.add(s);
+        const head=cyl(0.032,0.032,0.022,M.steel(),10); head.position.set(x,TOPY+0.012,z); g.add(head); });
+      const top=plate(0.84,0.84,0.05,M.carbon(),0.17); top.position.y=TOPY; g.add(top);
+      [-0.2,0.2].forEach(x=>{ const sp=rbox(0.035,0.4,0.46,0.02,M.carbon()); sp.position.set(x,0.22,0.36); g.add(sp); }); // camera cage
+      part(0,[0,-1.7,0],g); }
+    // brushless 2207 motor — stator core + 12 copper-wound teeth + 14-magnet bell (raised on cutaway pair)
+    const makeMotor=(ex)=>{ const g=group();
+      const base=cyl(0.16,0.175,0.05,M.anod(),28); base.position.y=0.025; g.add(base);
+      const core=cyl(0.088,0.088,0.066,M.steel(),24); core.position.y=0.08; g.add(core);
+      for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; const w=box(0.034,0.066,0.052,M.copper()); w.position.set(Math.cos(a)*0.11,0.08,Math.sin(a)*0.11); w.rotation.y=-a; g.add(w); }
+      const shaft=cyl(0.024,0.024,0.23,M.steel(),16); shaft.position.y=0.12; g.add(shaft);
+      const bell=group(); bell.add(new THREE.Mesh(new THREE.CylinderGeometry(0.155,0.15,0.105,32,1,true),M.anod()));
+      const topd=cyl(0.155,0.155,0.02,M.anod(),32); topd.position.y=0.052; bell.add(topd);
+      for(let i=0;i<14;i++){ const a=i/14*Math.PI*2; const mg=box(0.017,0.076,0.03,M.magnet()); mg.position.set(Math.cos(a)*0.132,0,Math.sin(a)*0.132); mg.rotation.y=-a; bell.add(mg); }
+      bell.position.y=ex?0.36:0.088; g.add(bell);
+      const nut=cyl(0.03,0.036,0.042,M.accent(),6); nut.position.y=ex?0.44:0.205; g.add(nut); return g; };
+    dirs.forEach(d=>{ const ex=(d.x>0&&d.z>0)||(d.x<0&&d.z<0); const g=makeMotor(ex); g.position.copy(d).multiplyScalar(R); g.position.y=0.07; part(1,[d.x*0.5,1.0,d.z*0.5],g); });
+    // 2 — the CORE: 30×30 stack. 4-in-1 ESC (bottom) soft-mounted on grommets that sit ON the standoffs, F405 FC on top.
+    { const g=group(); g.position.set(0,0.14,0);
+      g.add(plate(0.6,0.6,0.05,M.pcbEsc(),0.08));
+      for(const[x,z]of[[0.27,0.27],[0.27,-0.27],[-0.27,0.27],[-0.27,-0.27]]){ const gr=cyl(0.038,0.042,0.06,M.rubber(),16); gr.position.set(x,0.0,z); g.add(gr); }
+      for(const[x,z]of[[0.17,0.17],[-0.17,0.17],[0.17,-0.17],[-0.17,-0.17]]){ const fet=rbox(0.1,0.038,0.07,0.008,M.chip()); fet.position.set(x,0.045,z); g.add(fet); } // 4× MOSFET (one per motor)
+      const shunt=rbox(0.16,0.03,0.06,0.006,M.cap()); shunt.position.set(0,0.04,0.16); g.add(shunt);
+      const conn=rbox(0.22,0.05,0.05,0.01,M.dark()); conn.position.set(0,0.05,-0.2); g.add(conn); // 8-pin stack header
+      for(let i=0;i<8;i++){ const pin=cyl(0.01,0.01,0.05,M.gold(),6); pin.position.set(-0.07+i*0.02,0.075,-0.2); g.add(pin); }
+      part(2,[0,1.3,0],g); }
+    { const g=group(); g.position.set(0,0.34,0);
+      g.add(plate(0.54,0.54,0.045,M.pcbFc(),0.08));
+      const mcu=rbox(0.14,0.038,0.14,0.012,M.chip()); mcu.position.set(-0.04,0.042,0.03); g.add(mcu); // STM32F405
+      const gyro=rbox(0.07,0.032,0.07,0.008,M.chip()); gyro.position.set(0.13,0.038,-0.09); g.add(gyro); // gyro/accel
+      const usb=rbox(0.1,0.05,0.06,0.014,M.cap()); usb.position.set(-0.25,0.028,0); g.add(usb); // USB-C
+      for(let i=0;i<8;i++){ const c=box(0.022,0.016,0.034,M.cap()); c.position.set(-0.15+(i%4)*0.1,0.03,(i<4?0.21:-0.21)); g.add(c); }
+      const led=cyl(0.018,0.018,0.014,M.accent(),10); led.position.set(0.2,0.032,0.2); g.add(led);
+      for(const[x,z]of[[0.23,0.23],[0.23,-0.23],[-0.23,0.23],[-0.23,-0.23]]){ const pad=cyl(0.02,0.02,0.008,M.gold(),12); pad.position.set(x,0.026,z); g.add(pad);}
+      part(2,[0,1.5,0],g); }
+    // 3 — camera seated in the front cage, tilted up
+    { const g=group(); g.position.set(0,0.24,0.36); g.rotation.x=-0.22;
+      g.add(rbox(0.32,0.32,0.17,0.045,M.chip()));
+      const hood=cyl(0.135,0.12,0.055,M.dark(),28); hood.rotation.x=Math.PI/2; hood.position.z=0.105; g.add(hood);
+      const lens=cyl(0.088,0.088,0.05,M.lens(),28); lens.rotation.x=Math.PI/2; lens.position.z=0.14; g.add(lens);
+      const ring=cyl(0.07,0.07,0.022,M.alu(),28); ring.rotation.x=Math.PI/2; ring.position.z=0.158; g.add(ring);
+      const pcb=plate(0.27,0.27,0.02,M.pcbFc(),0.03); pcb.rotation.x=Math.PI/2; pcb.position.z=-0.09; g.add(pcb);
+      part(3,[0,0,1.4],g); }
+    // analog VTX bolted to the REAR of the top plate, finned heatsink up, pagoda antenna out the back
+    { const g=group(); g.position.set(0,TOPY+0.05,-0.34);
+      g.add(plate(0.36,0.24,0.035,M.pcbBlue(),0.03));
+      const hs=rbox(0.22,0.075,0.16,0.012,M.alu()); hs.position.y=0.06; g.add(hs);
+      for(let i=0;i<5;i++){ const fin=box(0.2,0.05,0.012,M.alu()); fin.position.set(0,0.085,-0.06+i*0.03); g.add(fin); }
+      const pig=cyl(0.016,0.016,0.16,M.dark(),10); pig.rotation.x=-0.7; pig.position.set(0.0,0.06,-0.14); g.add(pig);
+      const tube=cyl(0.05,0.05,0.28,M.accent(),20); tube.position.set(0,0.26,-0.26); tube.rotation.x=0.4; g.add(tube);
+      const dome=cyl(0.06,0.04,0.05,M.dark(),20); dome.position.set(0,0.42,-0.32); g.add(dome);
+      part(3,[0,1.2,0],g); }
+    // ExpressLRS RX on the FRONT of the top plate, dual T-antennas forward
+    { const g=group(); g.position.set(0,TOPY+0.045,0.34);
+      g.add(plate(0.18,0.13,0.03,M.pcbFc(),0.02));
+      const ic=rbox(0.07,0.032,0.055,0.008,M.chip()); ic.position.y=0.032; g.add(ic);
+      [-0.06,0.06].forEach(x=>{ const co=cyl(0.012,0.012,0.13,M.dark(),8); co.position.set(x,0.07,0.06); co.rotation.x=0.7; g.add(co);
+        const tip=cyl(0.014,0.014,0.05,M.accent(),8); tip.position.set(x,0.14,0.14); tip.rotation.x=0.7; g.add(tip); });
+      part(3,[0,1.0,0],g); }
+    dirs.forEach(d=>{ if((d.x>0&&d.z>0)||(d.x<0&&d.z<0)) return; const g=group(); g.position.copy(d).multiplyScalar(R); g.position.y=0.24;
+      g.add(cyl(0.05,0.045,0.06,M.dark(),20)); const nut=cyl(0.03,0.03,0.02,M.alu(),12); nut.position.y=0.04; g.add(nut);
+      for(let i=0;i<3;i++){ const hub=group(); hub.rotation.y=i*(Math.PI*2/3); const N=9, len=0.6;
+        for(let s=0;s<N;s++){ const t=s/(N-1); const w=0.135*(1-t)+0.05*t, th=0.02*(1-t)+0.008*t; const seg=rbox(0.16,th,w,th*0.45,M.prop());
+          seg.position.set(0.08+t*len, Math.sin(t*0.7)*0.035, 0); seg.rotation.z=0.4*(1-t); seg.rotation.y=t*0.14; hub.add(seg); }
+        g.add(hub); }
+      part(4,[0,1.2,0],g,{spin:true}); });
+    // 5 — LiPo strapped flush on the top plate; XT60 + leads at the rear; 1500µF cap stands on the ESC
+    { const g=group(); g.position.set(0,TOPY+0.17,0);
+      g.add(rbox(0.86,0.3,0.5,0.05,M.batt()));
+      const label=rbox(0.42,0.31,0.46,0.03,M.dark()); g.add(label);
+      // printed LiPo pack label (real-product-style spec sticker) on the front face — surface realism
+      const battTex=mkCanvasTex(THREE,512,300,x=>{ x.fillStyle='#0c0e12'; x.fillRect(0,0,512,300);
+        x.textAlign='left'; x.fillStyle='#ffd23f'; x.font='bold 58px Arial,sans-serif'; x.fillText('CNHL',24,70);
+        x.fillStyle='#f2f5f8'; x.font='bold 82px Arial,sans-serif'; x.fillText('1500mAh',24,170);
+        x.fillStyle='#cfd6dd'; x.font='bold 50px Arial,sans-serif'; x.fillText('6S · 22.2V',24,236);
+        x.fillStyle='#ff5a36'; x.font='bold 58px Arial,sans-serif'; x.fillText('120C',370,236); });
+      const battLabel=new THREE.Mesh(new THREE.PlaneGeometry(0.48,0.22), new THREE.MeshStandardMaterial({map:battTex,roughness:0.55,metalness:0.0})); battLabel.position.set(0,0.0,0.252); g.add(battLabel);
+      const strap=box(0.9,0.33,0.16,new THREE.MeshStandardMaterial({color:0x0f1115,roughness:0.92,transparent:true})); g.add(strap);
+      const xt=rbox(0.15,0.12,0.1,0.02,M.dark()); xt.position.set(0,-0.06,-0.27); g.add(xt);
+      for(const x of[-0.04,0.04]){ const pin=cyl(0.022,0.022,0.06,M.gold(),12); pin.rotation.x=Math.PI/2; pin.position.set(x,-0.06,-0.33); g.add(pin); }
+      part(5,[0,1.9,0],g); }
+    { const g=group(); g.position.set(0.0,0.165,-0.22);
+      const body=cyl(0.055,0.055,0.18,M.cap(),20); body.position.y=0.09; g.add(body);
+      const lid=cyl(0.055,0.048,0.014,M.dark(),20); lid.position.y=0.18; g.add(lid);
+      part(5,[0,0.7,0],g); }
+    // power: battery XT60 → ESC VBAT/GND, short at the rear
+    wire(5, v(0.05,TOPY+0.06,-0.34), v(0.06,0.2,-0.2), WIRE.red, 0.024);
+    wire(5, v(-0.05,TOPY+0.06,-0.34), v(-0.06,0.2,-0.22), WIRE.black, 0.024);
+    // 6 — signal: ESC↔FC stack cable, 3-phase motor leads, camera video, VTX/RX
+    wire(6, v(0,0.19,-0.2), v(0,0.34,-0.2), WIRE.gray, 0.045);
+    dirs.forEach(d=>{ const base=d.clone().multiplyScalar(R).setY(0.13); const edge=d.clone().multiplyScalar(0.3).setY(0.17); const perp=new THREE.Vector3(-d.z,0,d.x).multiplyScalar(0.04); [WIRE.white,WIRE.gray,WIRE.black].forEach((c,i)=>{ const o=perp.clone().multiplyScalar(i-1); wire(6, base.clone().add(o), edge.clone().add(o), c, 0.012); }); });
+    wire(6, v(0.04,0.28,0.34), v(0.04,0.36,0.08), WIRE.yellow,0.012);
+    wire(6, v(0.0,TOPY+0.02,0.32), v(0.06,0.36,0.1), WIRE.blue,0.012);
+    wire(6, v(0.0,TOPY+0.02,-0.3), v(0.04,0.36,-0.12), WIRE.red,0.012);
+  },
+};
+
+const iotSensor = {
+  id:'iot-sensor', title:'ESP32 Sensor Node', handle:'@build.iot', subtitle:'ESP32 + BME280 + OLED · I²C',
+  badge:'real wiring · I²C bus',
+  sources:[{name:'Random Nerd Tutorials',url:'https://randomnerdtutorials.com/esp32-bme280-arduino-ide-pressure-temperature-humidity/'},{name:'Last Minute Engineers',url:'https://lastminuteengineers.com/bme280-esp32-weather-station/'}],
+  bom:[
+    ['ESP32-WROOM-32 DevKit V1','Amazon','https://www.amazon.com/s?k=ESP32+WROOM+32+devkit','~$8'],
+    ['Bosch BME280 sensor module','Adafruit','https://www.adafruit.com/?q=BME280','~$15'],
+    ['0.96" SSD1306 I²C OLED','Amazon','https://www.amazon.com/s?k=0.96+inch+SSD1306+OLED','~$6'],
+    ['Half-size solderless breadboard','Adafruit','https://www.adafruit.com/?q=half+size+breadboard','~$5'],
+    ['Jumper wires (M/M)','Adafruit','https://www.adafruit.com/?q=jumper+wires','~$2'],
+  ],
+  components:['esp32-wroom-32-devkit-v1','bme280','ssd1306-oled-128x64','connector-usb'],
+  concepts: mkConcepts(['i2c','ohms_law','voltage_divider','digital','decoupling']),
+  camera:{ pos:[3.5,2.7,4.2], target:[0.15,0.03,0] },
+  steps:[
+    ['Breadboard','Solderless prototyping base with + / − power rails.','We start on a breadboard — solderless and reusable.'],
+    ['ESP32 DevKit','ESP32-WROOM · WiFi + Bluetooth. Straddles the center channel.','The ESP32 — a WiFi and Bluetooth microcontroller — straddles the center channel.'],
+    ['BME280 sensor','Temperature / humidity / pressure · I²C address 0x76.','A BME280 measures temperature, humidity and pressure over I two C.'],
+    ['SSD1306 OLED','128×64 display · I²C address 0x3C.','A little OLED screen shares that same I two C bus.'],
+    ['Power rails','3V3 → VCC, GND → GND for both devices.','Power both from the ESP32 three-volt-three pin and ground.'],
+    ['I²C bus','SDA → GPIO21, SCL → GPIO22 — shared by both.','Then the I two C bus — data on GPIO twenty-one, clock on GPIO twenty-two.'],
+    ['USB power + flash','Power and upload code over USB.','Power it and upload your code over USB.'],
+    ['✅ ESP32 sensor node','Wiring sourced from Random Nerd Tutorials + Last Minute Engineers.','A complete WiFi environmental sensor node.'],
+  ],
+  labels: mkLabels([
+    {t:'ESP32-WROOM',comp:'esp32-wroom-32-devkit-v1',a:[-0.3,0.3,0],side:'L',slot:0},
+    {t:'I²C bus',s:`SDA→GPIO${kb('esp32-wroom-32-devkit-v1').interfaces.i2c.default_sda_gpio} · SCL→GPIO${kb('esp32-wroom-32-devkit-v1').interfaces.i2c.default_scl_gpio}`,a:[0.15,0.22,0],side:'L',slot:1},
+    {t:'BME280',comp:'bme280',a:[0.55,0.26,0.28],side:'R',slot:0},
+    {t:'SSD1306 OLED',comp:'ssd1306-oled-128x64',a:[0.55,0.26,-0.28],side:'R',slot:1},
+    {t:'USB',comp:'connector-usb',s:'5V power + flashing',a:[0.7,0.24,0],side:'R',slot:2},
+  ]),
+  wiring: (()=>{ const esp=kb('esp32-wroom-32-devkit-v1'),bme=kb('bme280'),oled=kb('ssd1306-oled-128x64');
+    const sda=esp.interfaces.i2c.default_sda_gpio, scl=esp.interfaces.i2c.default_scl_gpio;
+    const a76=bme.interfaces.i2c.default_address_hex, a3c=oled.interfaces.i2c.default_address_hex;
+    return mkWiring([
+    ['BME280 VCC → ESP32 3V3','power'],
+    ['BME280 GND → ESP32 GND','ground'],
+    [`BME280 SDA → ESP32 GPIO${sda}`,'sda'],
+    [`BME280 SCL → ESP32 GPIO${scl}`,'scl'],
+    ['OLED VCC → ESP32 3V3','power'],
+    ['OLED GND → ESP32 GND','ground'],
+    [`OLED SDA → ESP32 GPIO${sda}`,'sda'],
+    [`OLED SCL → ESP32 GPIO${scl}`,'scl'],
+    [`I²C shared bus · BME280 ${a76} · OLED ${a3c}`,'bus'],
+    ['Power + flashing → USB 5V','power'],
+  ]); })(),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const mat=(c,r=0.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
+    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(30,12); return t; })();
+    { const g=group(); g.add(plate(2.4,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
+      const ch=box(2.3,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
+      for(const[z,c] of [[0.41,0xc0392b],[0.35,0x2c6fbf],[-0.35,0xc0392b],[-0.41,0x2c6fbf]]){ const r=box(2.2,0.008,0.014,mat(c,0.8)); r.position.set(0,0.122,z); g.add(r); }
+      addRailMarks(THREE, g, 1.1);
+      part(0,[0,-1.2,0],g); }
+    { const g=group(); g.position.set(-0.15,0.19,0);
+      g.add(plate(1.5,0.42,0.05,M.pcbBlack(),0.03));
+      const shield=rbox(0.5,0.07,0.34,0.02,M.shield()); shield.position.set(-0.4,0.055,0); g.add(shield);
+      const shieldTop=rbox(0.42,0.02,0.28,0.01,mat(0x2a2d33,0.4,0.8)); shieldTop.position.set(-0.4,0.095,0); g.add(shieldTop);
+      const ant=rbox(0.16,0.025,0.34,0.01,mat(0x161616,0.6)); ant.position.set(-0.72,0.045,0); g.add(ant);
+      // silkscreen detail (decals on clean planes → crisp, recognizable): meandered WROOM antenna trace + ESP32 wordmark
+      const _mkTex=(draw,w,h)=>{ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d')); const t=new THREE.CanvasTexture(cv); t.anisotropy=4; return t; };
+      const antTex=_mkTex(x=>{ x.clearRect(0,0,128,256); x.strokeStyle='#caa46a'; x.lineWidth=8; x.lineJoin='round'; x.lineCap='round'; x.beginPath(); let yy=26,dir=1; x.moveTo(30,yy); for(let i=0;i<7;i++){ x.lineTo(dir>0?98:30,yy); yy+=28; x.lineTo(dir>0?98:30,yy); dir*=-1; } x.stroke(); },128,256);
+      const antDecal=new THREE.Mesh(new THREE.PlaneGeometry(0.15,0.33), new THREE.MeshStandardMaterial({map:antTex,transparent:true,roughness:0.35,metalness:0.85})); antDecal.rotation.x=-Math.PI/2; antDecal.position.set(-0.72,0.059,0); g.add(antDecal);
+      const txtTex=_mkTex(x=>{ x.clearRect(0,0,384,256); x.fillStyle='#d6dade'; x.font='bold 84px -apple-system,Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('ESP32',192,128); },384,256);
+      const txtDecal=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.28), new THREE.MeshStandardMaterial({map:txtTex,transparent:true,roughness:0.5,metalness:0.3})); txtDecal.rotation.x=-Math.PI/2; txtDecal.position.set(-0.4,0.107,0); g.add(txtDecal);
+      const usb=rbox(0.12,0.07,0.16,0.02,M.cap()); usb.position.set(0.78,0.035,0); g.add(usb);
+      const reg=rbox(0.07,0.03,0.05,0.008,M.chip()); reg.position.set(0.55,0.04,0.1); g.add(reg);
+      const btn=rbox(0.05,0.03,0.05,0.008,M.dark()); btn.position.set(0.62,0.04,-0.12); g.add(btn);
+      for(const z of [0.19,-0.19]) for(let i=0;i<14;i++){ const p=box(0.028,0.05,0.028,M.gold()); p.position.set(-0.58+i*0.088,0.04,z); g.add(p); }
+      part(1,[0,1.0,0],g); }
+    { const g=group(); g.position.set(0.6,0.18,0.28);
+      g.add(plate(0.34,0.24,0.04,M.pcbPurple(),0.02));
+      const can=cyl(0.045,0.05,0.045,M.shield(),16); can.position.y=0.04; g.add(can);
+      const chip=rbox(0.06,0.025,0.06,0.006,M.chip()); chip.position.set(0.08,0.035,0.03); g.add(chip);
+      for(let i=0;i<4;i++){ const p=box(0.024,0.05,0.024,M.gold()); p.position.set(-0.1+i*0.066,0.03,-0.09); g.add(p); }
+      part(2,[0.4,0.8,0],g); }
+    { const g=group(); g.position.set(0.6,0.18,-0.28);
+      g.add(plate(0.46,0.3,0.04,M.pcbBlue(),0.02));
+      const bezel=rbox(0.42,0.025,0.24,0.01,M.dark()); bezel.position.y=0.03; g.add(bezel);
+      const glass=rbox(0.36,0.014,0.18,0.006,M.glass()); glass.position.y=0.045; g.add(glass);
+      for(let i=0;i<4;i++){ const p=box(0.024,0.05,0.024,M.gold()); p.position.set(-0.12+i*0.08,0.03,0.13); g.add(p); }
+      part(3,[0.4,0.8,0],g); }
+    // power + I²C bus fan out from 4 ESP32 header pins to both devices (shared bus)
+    wire(4, v(0.20,0.225,0.19), v(0.50,0.20,0.22), WIRE.red, 0.012);
+    wire(4, v(0.20,0.225,0.19), v(0.50,0.20,-0.16), WIRE.red, 0.012);
+    wire(4, v(0.26,0.225,0.19), v(0.54,0.20,0.18), WIRE.black, 0.012);
+    wire(4, v(0.26,0.225,0.19), v(0.54,0.20,-0.20), WIRE.black, 0.012);
+    wire(5, v(0.32,0.225,0.19), v(0.46,0.20,0.26), WIRE.blue, 0.012);
+    wire(5, v(0.32,0.225,0.19), v(0.46,0.20,-0.12), WIRE.blue, 0.012);
+    wire(5, v(0.38,0.225,0.19), v(0.58,0.20,0.24), WIRE.yellow, 0.012);
+    wire(5, v(0.38,0.225,0.19), v(0.58,0.20,-0.22), WIRE.yellow, 0.012);
+    { const g=group(); g.position.set(-0.15,0.22,0); const plug=rbox(0.18,0.09,0.14,0.02,M.dark()); plug.position.set(0.95,0,0); g.add(plug); const cable=cyl(0.035,0.035,0.7,mat(0x222426,0.85),10); cable.rotation.z=Math.PI/2; cable.position.set(1.35,0,0); g.add(cable); part(6,[1.6,0.4,0],g); }
+  },
+};
+
+const esp32cam = {
+  id:'esp32-cam', title:'ESP32-CAM', handle:'@build.cam', subtitle:'AI-Thinker · OV2640 · WiFi camera',
+  badge:'real wiring · FTDI flash',
+  sources:[{name:'Random Nerd Tutorials',url:'https://randomnerdtutorials.com/esp32-cam-ai-thinker-pinout/'}],
+  bom:[
+    ['AI-Thinker ESP32-CAM (OV2640)','Amazon','https://www.amazon.com/s?k=AI-Thinker+ESP32-CAM','~$9'],
+    ['FTDI USB-serial adapter (FT232RL)','Adafruit','https://www.adafruit.com/?q=FTDI+serial','~$15'],
+    ['Jumper wires (F/F)','Adafruit','https://www.adafruit.com/?q=jumper+wires+female','~$2'],
+  ],
+  camera:{ pos:[2.1,1.9,2.8], target:[0,0.15,0.25] },
+  steps:[
+    ['ESP32-CAM board','AI-Thinker · ESP32-S + PSRAM + microSD slot.','The ESP32-CAM — a tiny WiFi camera board with an SD-card slot.'],
+    ['OV2640 camera','Ribbon (FFC) into the socket, fold over the board.','Slot the OV twenty-six-forty camera ribbon into the connector and fold it over.'],
+    ['Antenna','External antenna for WiFi range.','Attach the antenna for better WiFi range.'],
+    ['FTDI programmer','No USB onboard — flash via an FTDI serial adapter.','It has no USB, so you flash it with an FTDI serial adapter.'],
+    ['Power + serial','5V, GND, FTDI TX → GPIO3, RX → GPIO1.','Wire five volts, ground, and cross the serial lines — TX to GPIO three, RX to GPIO one.'],
+    ['Flash mode','GPIO0 → GND to upload, then remove the jumper.','Jumper GPIO zero to ground to enter flash mode, upload, then remove it.'],
+    ['✅ ESP32-CAM ready','Wiring sourced from Random Nerd Tutorials.','And your WiFi camera is ready to stream.'],
+  ],
+  components:['esp32-cam','ov2640','ftdi-programmer'],
+  concepts: mkConcepts(['uart','differential','digital','ohms_law']),
+  labels: mkLabels([
+    {t:'ESP32-CAM',comp:'esp32-cam',a:[-0.15,0.26,0],side:'L',slot:0},
+    {t:'OV2640',comp:'ov2640',a:[0.1,0.52,0],side:'L',slot:1},
+    {t:'FTDI',comp:'ftdi-programmer',a:[-0.1,0.18,1.0],side:'R',slot:0},
+    {t:'Flash mode',comp:'esp32-cam',s:`${kb('esp32-cam').interfaces.flash_mode.pin} → GND`,a:[-0.38,0.16,-0.18],side:'R',slot:1},
+    {t:'Power',comp:'esp32-cam',s:`${spec('esp32-cam','recommended_supply_v')}V recommended`,a:[0.0,0.14,0.6],side:'R',slot:2},
+  ]),
+  wiring: (()=>{ const cam=kb('esp32-cam'); const tx=cam.interfaces.uart_flashing.tx_gpio, rx=cam.interfaces.uart_flashing.rx_gpio, fl=cam.interfaces.flash_mode.pin;
+    return mkWiring([
+    ['FTDI 5V → ESP32-CAM 5V','power'],
+    ['FTDI GND → ESP32-CAM GND','ground'],
+    [`FTDI TX → GPIO${rx} (U0R / RX)`,'uart_rx'],
+    [`FTDI RX → GPIO${tx} (U0T / TX)`,'uart_tx'],
+    [`${fl} → GND (flash mode only)`,'yellow'],
+    ['OV2640 ribbon → camera connector','ribbon'],
+  ]); })(),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const mat=(c,r=0.6,m=0.2)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
+    { const g=group(); g.position.set(0,0.1,0);
+      g.add(plate(0.95,0.6,0.05,M.pcbBlack(),0.03));
+      const shield=rbox(0.5,0.08,0.4,0.02,M.shield()); shield.position.set(-0.12,0.065,0); g.add(shield);
+      const shieldTop=rbox(0.42,0.02,0.32,0.01,mat(0x2a2d33,0.4,0.8)); shieldTop.position.set(-0.12,0.11,0); g.add(shieldTop);
+      const ant=rbox(0.18,0.025,0.4,0.01,mat(0x161616,0.6,0)); ant.position.set(0.36,0.045,0); g.add(ant);
+      const sd=rbox(0.22,0.045,0.26,0.012,M.cap()); sd.position.set(-0.34,0.055,0); g.add(sd);
+      // silkscreen: meandered PCB antenna trace + ESP32-CAM wordmark (consistent w/ the IoT ESP32)
+      const _antTex=mkCanvasTex(THREE,128,256,x=>{ x.strokeStyle='#caa46a'; x.lineWidth=8; x.lineJoin='round'; x.lineCap='round'; x.beginPath(); let yy=26,d=1; x.moveTo(30,yy); for(let i=0;i<7;i++){ x.lineTo(d>0?98:30,yy); yy+=28; x.lineTo(d>0?98:30,yy); d*=-1;} x.stroke(); });
+      const antD=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.36), new THREE.MeshStandardMaterial({map:_antTex,transparent:true,roughness:0.35,metalness:0.85})); antD.rotation.x=-Math.PI/2; antD.position.set(0.36,0.061,0); g.add(antD);
+      const _txt=mkCanvasTex(THREE,512,128,x=>{ x.fillStyle='#d6dade'; x.font='bold 60px Arial,sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('ESP32-CAM',256,64); });
+      const txtD=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.125), new THREE.MeshStandardMaterial({map:_txt,transparent:true,roughness:0.5,metalness:0.2})); txtD.rotation.x=-Math.PI/2; txtD.position.set(0.06,0.027,0.24); g.add(txtD);
+      part(0,[0,-1.0,0],g); }
+    { const g=group(); g.position.set(0.1,0.27,0);
+      const body=rbox(0.26,0.15,0.26,0.03,M.chip()); g.add(body);
+      const barrel=cyl(0.09,0.09,0.12,M.dark(),20); barrel.position.y=0.11; g.add(barrel);
+      const glass=cyl(0.06,0.06,0.02,M.lens(),20); glass.position.y=0.18; g.add(glass);
+      const ribbon=box(0.18,0.012,0.42,M.ffc()); ribbon.position.set(-0.04,-0.11,-0.04); ribbon.rotation.x=0.55; g.add(ribbon);
+      part(1,[0,1.0,0],g); }
+    { const g=group(); g.position.set(0.46,0.16,0); const mast=cyl(0.02,0.02,0.4,M.dark(),10); mast.rotation.z=Math.PI/2; mast.position.set(0.2,0,0); g.add(mast); const conn=box(0.06,0.05,0.06,M.gold()); g.add(conn); part(2,[0.7,0.6,0],g); }
+    { const g=group(); g.position.set(-0.05,0.1,1.0);
+      g.add(plate(0.6,0.34,0.05,mat(0x7a1f1f,0.5,0.2),0.03));
+      const usb=rbox(0.16,0.09,0.2,0.02,M.cap()); usb.position.set(-0.32,0.045,0); g.add(usb);
+      const ftchip=rbox(0.08,0.03,0.05,0.008,M.chip()); ftchip.position.set(0.0,0.04,0); g.add(ftchip);
+      for(let i=0;i<6;i++){ const p=box(0.024,0.05,0.024,M.gold()); p.position.set(0.2,0.04,-0.12+i*0.048); g.add(p); }
+      part(3,[0,0.5,1.2],g); }
+    wire(4, v(0.16,0.13,0.82), v(-0.3,0.13,0.18), WIRE.red, 0.014);
+    wire(4, v(0.16,0.13,0.74), v(-0.3,0.13,0.08), WIRE.black, 0.014);
+    wire(4, v(0.16,0.13,0.66), v(-0.3,0.13,-0.04), WIRE.green, 0.012);
+    wire(4, v(0.16,0.13,0.58), v(-0.3,0.13,-0.14), WIRE.blue, 0.012);
+    wire(5, v(-0.4,0.14,-0.22), v(-0.4,0.14,-0.06), WIRE.yellow, 0.014);
+  },
+};
+
+// Root-level intro build: the hello-world of electronics. KB-concept-backed (Ohm's law, LED, resistor).
+const ledCircuit = {
+  id:'led-101', title:'LED Circuit · Electronics 101', handle:'@build.basics', subtitle:'Breadboard · LED + 220Ω resistor',
+  badge:'beginner · root-level',
+  sources:[{name:'Last Minute Engineers',url:'https://lastminuteengineers.com/light-emitting-diode-led/'}],
+  bom:[
+    ['Half-size solderless breadboard','Adafruit','https://www.adafruit.com/?q=half+size+breadboard','~$5'],
+    ['5mm LED (red, water-clear)','Adafruit','https://www.adafruit.com/?q=5mm+LED','~$0.50'],
+    ['220Ω ¼W resistor','SparkFun','https://www.sparkfun.com/search/results?term=220+ohm+resistor','~$0.10'],
+    ['Jumper wires (M/M)','Adafruit','https://www.adafruit.com/?q=jumper+wires','~$2'],
+    ['USB breadboard power supply','Adafruit','https://www.adafruit.com/?q=breadboard+power+supply','~$5'],
+  ],
+  components:[],
+  concepts: mkConcepts(['ohms_law','power','resistor','led']),
+  camera:{ pos:[2.3,1.9,2.7], target:[0,0.12,0] },
+  steps:[
+    ['Breadboard','Solderless base — each 5-hole row is linked; rails run the sides.','We build on a breadboard — no soldering, the holes in each row are connected.'],
+    ['5V power in','USB (or battery) feeds the + and − rails.','Bring in five volts — plus on one rail, minus on the other.'],
+    ['Current-limiting resistor','220Ω in series. Without it the LED draws too much and burns out.','A resistor in series limits the current, so the LED does not burn out.'],
+    ['The LED','Long leg = anode (+), flat side = cathode (−). Polarity matters!','The LED — long leg is plus, the flat side is minus. It only works one way.'],
+    ['Wire it up','+5V → resistor → LED anode → LED cathode → − rail.','Wire it: five volts, through the resistor, into the LED, and out to ground.'],
+    ['✅ It lights!','Ohm’s law sets the current: I = (5 − 2) / 220 ≈ 14 mA.','And it lights! Ohm’s law sets the current — about fourteen milliamps.'],
+  ],
+  labels: mkLabels([
+    {t:'5V power',s:'USB / battery → + rail',a:[-0.78,0.26,0],side:'L',slot:0},
+    {t:'Resistor 220Ω',s:`${bandNames(220)} — limits current`,a:[-0.1,0.2,0.12],side:'L',slot:1},
+    {t:'LED',s:'long leg = + (anode)',a:[0.5,0.34,0],side:'R',slot:0},
+    {t:'Ground rail',s:'− return to power',a:[0.5,0.12,-0.38],side:'R',slot:1},
+  ]),
+  wiring: mkWiring([
+    ['USB 5V → + rail','power'],
+    ['+ rail → 220Ω resistor','power'],
+    ['Resistor → LED anode (long leg, +)','power'],
+    ['LED cathode (flat side, −) → − rail','ground'],
+    ['− rail → USB GND','ground'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const mat=(c,r=0.6,m=0.1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
+    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(24,12); return t; })();
+    { const g=group(); g.add(plate(2.0,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
+      const ch=box(1.9,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
+      for(const[z,c] of [[0.41,0xc0392b],[0.35,0x2c6fbf],[-0.35,0xc0392b],[-0.41,0x2c6fbf]]){ const r=box(1.8,0.008,0.014,mat(c,0.8)); r.position.set(0,0.122,z); g.add(r); }
+      addRailMarks(THREE, g, 0.9);
+      part(0,[0,-1.0,0],g); }
+    { const g=group(); g.position.set(-0.82,0.2,0); const body=rbox(0.24,0.13,0.32,0.03,M.dark()); g.add(body); const port=rbox(0.1,0.06,0.09,0.02,M.cap()); port.position.set(-0.15,-0.01,0); g.add(port); part(1,[-0.9,0.8,0],g); }
+    { const g=makeResistor(ctx,220,0.32,0.05); g.position.set(-0.1,0.18,0.12); part(2,[0,0.8,0],g); }
+    { const g=group(); g.position.set(0.5,0.2,0);
+      const dm=new THREE.MeshPhysicalMaterial({color:0xff4444,roughness:0.08,metalness:0,transmission:0.55,thickness:0.18,ior:1.56,attenuationColor:new THREE.Color(0xff2a2a),attenuationDistance:0.5,transparent:true,opacity:0.96,emissive:0x8e0000,emissiveIntensity:1.35,envMapIntensity:1.2});
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(0.085,20,14,0,Math.PI*2,0,Math.PI/2),dm); dome.position.y=0.13; g.add(dome);
+      const barrel=cyl(0.085,0.095,0.13,dm,20); barrel.position.y=0.065; g.add(barrel);
+      const flange=cyl(0.11,0.11,0.018,dm,20); flange.position.y=0; g.add(flange);
+      const anode=cyl(0.011,0.011,0.46,M.alu(),8); anode.position.set(0.035,-0.22,0); g.add(anode);
+      const cathode=cyl(0.011,0.011,0.34,M.alu(),8); cathode.position.set(-0.035,-0.18,0); g.add(cathode);
+      part(3,[0,1.0,0],g); }
+    wire(4, v(-0.72,0.17,0.41), v(-0.4,0.19,0.12), WIRE.red, 0.014);
+    wire(4, v(0.2,0.19,0.12), v(0.46,0.2,0), WIRE.red, 0.014);
+    wire(4, v(0.5,0.16,0), v(0.55,0.16,-0.41), WIRE.black, 0.014);
+    wire(4, v(-0.72,0.16,-0.41), v(-0.92,0.2,0), WIRE.black, 0.014);
+  },
+};
+
+// Root-level build #2: a pure series push-button + LED (no microcontroller, no code).
+// The most "wire-it-yourself" project — teaches switching (digital open/closed), KVL around
+// a series loop, Ohm's-law current limiting, and LED polarity. All KB-concept-backed.
+const buttonLed = {
+  id:'btn-led', title:'Push-Button + LED · Switch a Loop', handle:'@build.basics', subtitle:'Breadboard · button + LED + 220Ω',
+  badge:'beginner · root-level',
+  sources:[{name:'SparkFun',url:'https://learn.sparkfun.com/tutorials/button-and-switch-basics/all'}],
+  bom:[
+    ['Half-size solderless breadboard','Adafruit','https://www.adafruit.com/?q=half+size+breadboard','~$5'],
+    ['12mm tactile push button','Adafruit','https://www.adafruit.com/?q=tactile+button','~$2.50'],
+    ['5mm LED (red, water-clear)','Adafruit','https://www.adafruit.com/?q=5mm+LED','~$0.50'],
+    ['220Ω ¼W resistor','SparkFun','https://www.sparkfun.com/search/results?term=220+ohm+resistor','~$0.10'],
+    ['Jumper wires (M/M)','Adafruit','https://www.adafruit.com/?q=jumper+wires','~$2'],
+  ],
+  components:[],
+  concepts: mkConcepts(['ohms_law','kvl','digital','led']),
+  camera:{ pos:[2.4,1.95,2.7], target:[-0.05,0.12,0] },
+  steps:[
+    ['Breadboard','Solderless base — holes in each 5-row are linked; rails run the sides.','We build on a breadboard — no soldering, each row of holes is connected.'],
+    ['5V power in','USB (or battery) feeds the + and − rails down the sides.','Bring in five volts — plus on one rail, minus on the other.'],
+    ['Push button','A tactile switch. Pressing it closes the gap; releasing opens it — a digital ON/OFF.','Add a push button — a tactile switch that closes the circuit only while you press it.'],
+    ['Resistor 220Ω','In series to limit current, so the LED doesn’t burn out.','A 220-ohm resistor in series limits the current.'],
+    ['The LED','Long leg = anode (+), flat side = cathode (−). Polarity matters!','The LED — long leg is plus, the flat side is minus.'],
+    ['Wire the loop','+5V → button → 220Ω → LED anode → cathode → − rail. One series loop.','Wire one series loop: five volts, button, resistor, LED, back to ground.'],
+    ['✅ Press to light','Closed loop — KVL: 5V = button(0) + R·I + LED drop. Release → open → dark.','Press it and the LED lights; let go and it goes dark.'],
+  ],
+  labels: mkLabels([
+    {t:'5V power',s:'USB / battery → + rail',a:[-0.86,0.26,0],side:'L',slot:0},
+    {t:'Push button',s:'tactile switch · open / closed',a:[-0.42,0.26,0.1],side:'L',slot:1},
+    {t:'Resistor 220Ω',s:`${bandNames(220)} — limits current`,a:[-0.02,0.2,0.12],side:'L',slot:2},
+    {t:'LED',s:'long leg = + (anode)',a:[0.54,0.34,0],side:'R',slot:0},
+    {t:'Ground rail',s:'− return to power',a:[0.5,0.12,-0.38],side:'R',slot:1},
+  ]),
+  wiring: mkWiring([
+    ['USB 5V → + rail','power'],
+    ['+ rail → button leg A','power'],
+    ['Button leg B → 220Ω resistor','power'],
+    ['Resistor → LED anode (long leg, +)','power'],
+    ['LED cathode (flat, −) → − rail','ground'],
+    ['− rail → USB GND','ground'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const mat=(c,r=0.6,m=0.1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,transparent:true});
+    const holeTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=64; const x=cv.getContext('2d'); x.fillStyle='#e9eae4'; x.fillRect(0,0,64,64); x.fillStyle='#3a3c3a'; for(let i=0;i<8;i++)for(let j=0;j<8;j++){ x.beginPath(); x.arc(4+i*8,4+j*8,1.5,0,7); x.fill(); } const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(24,12); return t; })();
+    // 0 — breadboard with red/blue power rails + center channel
+    { const g=group(); g.add(plate(2.0,0.95,0.12,new THREE.MeshStandardMaterial({color:0xe9eae4,map:holeTex,roughness:0.72,transparent:true}),0.05));
+      const ch=box(1.9,0.05,0.07,M.dark()); ch.position.y=0.085; g.add(ch);
+      for(const[z,c] of [[0.41,0xc0392b],[0.35,0x2c6fbf],[-0.35,0xc0392b],[-0.41,0x2c6fbf]]){ const r=box(1.8,0.008,0.014,mat(c,0.8)); r.position.set(0,0.122,z); g.add(r); }
+      addRailMarks(THREE, g, 0.9);
+      part(0,[0,-1.0,0],g); }
+    // 1 — USB power module on the left
+    { const g=group(); g.position.set(-0.85,0.2,0); const body=rbox(0.24,0.13,0.32,0.03,M.dark()); g.add(body); const port=rbox(0.1,0.06,0.09,0.02,M.cap()); port.position.set(-0.15,-0.01,0); g.add(port); part(1,[-0.9,0.8,0],g); }
+    // 2 — tactile push button (6mm-style: dark square body + round actuator + 4 bent legs)
+    { const g=group(); g.position.set(-0.45,0.2,0);
+      const base=rbox(0.24,0.1,0.24,0.03,mat(0x16181c,0.6,0.2)); g.add(base);
+      const seam=box(0.245,0.012,0.245,mat(0x05060a,0.5)); seam.position.y=0.018; g.add(seam);
+      const cap=cyl(0.058,0.062,0.06,mat(0x4a4e55,0.4,0.3),20); cap.position.y=0.078; g.add(cap);
+      const capTop=cyl(0.05,0.058,0.012,mat(0x6b7077,0.35,0.4),20); capTop.position.y=0.112; g.add(capTop);
+      for(const sx of [-1,1]) for(const sz of [-1,1]){ const knee=box(0.022,0.03,0.03,M.alu()); knee.position.set(sx*0.12,-0.03,sz*0.082); g.add(knee);
+        const foot=box(0.018,0.07,0.022,M.steel()); foot.position.set(sx*0.135,-0.07,sz*0.082); g.add(foot); }
+      part(2,[0,0.8,0],g); }
+    // 3 — 220Ω current-limiting resistor (color bands computed from value via KB)
+    { const g=makeResistor(ctx,220,0.3,0.048); g.position.set(-0.02,0.18,0.12); part(3,[0,0.8,0],g); }
+    // 4 — the LED (clear-red dome, long anode / short cathode legs)
+    { const g=group(); g.position.set(0.54,0.2,0);
+      const dm=new THREE.MeshPhysicalMaterial({color:0xff4444,roughness:0.08,metalness:0,transmission:0.55,thickness:0.18,ior:1.56,attenuationColor:new THREE.Color(0xff2a2a),attenuationDistance:0.5,transparent:true,opacity:0.96,emissive:0x8e0000,emissiveIntensity:1.35,envMapIntensity:1.2});
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(0.085,20,14,0,Math.PI*2,0,Math.PI/2),dm); dome.position.y=0.13; g.add(dome);
+      const barrel=cyl(0.085,0.095,0.13,dm,20); barrel.position.y=0.065; g.add(barrel);
+      const flange=cyl(0.11,0.11,0.018,dm,20); flange.position.y=0; g.add(flange);
+      const anode=cyl(0.011,0.011,0.46,M.alu(),8); anode.position.set(0.035,-0.22,0); g.add(anode);
+      const cathode=cyl(0.011,0.011,0.34,M.alu(),8); cathode.position.set(-0.035,-0.18,0); g.add(cathode);
+      part(4,[0,1.0,0],g); }
+    // 5 — wire the single series loop: +5V → button → resistor → LED → −rail → GND
+    wire(5, v(-0.75,0.17,0.41), v(-0.58,0.18,0.0), WIRE.red, 0.014);    // + rail → button A
+    wire(5, v(-0.32,0.18,0.0), v(-0.32,0.19,0.12), WIRE.red, 0.014);    // button B → resistor in
+    wire(5, v(0.28,0.19,0.12), v(0.575,0.19,0.0), WIRE.red, 0.014);     // resistor out → LED anode
+    wire(5, v(0.505,0.16,0.0), v(0.5,0.16,-0.41), WIRE.black, 0.014);   // LED cathode → − rail
+    wire(5, v(-0.75,0.16,-0.41), v(-0.95,0.2,0.0), WIRE.black, 0.014);  // − rail → USB GND
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// 6-DOF Robotic Arm
+// ───────────────────────────────────────────────────────────────────────────
+const robotArm = {
+  id:'robot-arm', title:'6-DOF Robotic Arm', handle:'@build.arm', subtitle:'MG996R × PCA9685 · Arduino',
+  badge:'real specs · servo joints',
+  sources:[{name:'Adafruit PCA9685',url:'https://learn.adafruit.com/16-channel-pwm-servo-driver'},{name:'MG996R datasheet',url:'https://components101.com/motors/mg996r-servo-motor-datasheet'}],
+  components:['servo-mg996r','servo-sg90','pca9685','arduino-uno'],
+  concepts: mkConcepts(['pwm','i2c','voltage_regulator','power']),
+  camera:{ pos:[3.6,2.9,4.0], target:[0,0.7,0] },
+  steps:[
+    ['Base + turntable','Heavy base with a turntable rotated by an MG996R.','Every arm starts with a sturdy base — one servo rotates the whole arm.'],
+    ['Shoulder joint','An MG996R lifts the upper arm — the highest-torque joint.','The shoulder carries the most load, so it uses a metal-gear MG996R.'],
+    ['Elbow + forearm','A second MG996R bends the forearm.','The elbow bends the forearm in and out.'],
+    ['Wrist','A light SG90 tilts the wrist.','A little nine-gram servo tilts the wrist.'],
+    ['Gripper','An SG90 opens and closes two fingers.','And the gripper — one servo opens and closes the fingers.'],
+    ['PCA9685 driver','A 16-channel I²C driver makes all the servo pulses.','All the servos plug into a PCA-nine-six-eight-five driver over I²C.'],
+    ['Arduino + power','Arduino commands the driver; a 5–6V supply feeds the servo rail.','An Arduino tells the driver what to do, and a beefy supply powers the servos.'],
+    ['✅ 6-DOF arm','Specs from Adafruit + TowerPro datasheets.','And that is a six-degree-of-freedom robotic arm.'],
+  ],
+  labels: mkLabels([
+    {t:'Base servo',comp:'servo-mg996r',a:[0,0.3,0],side:'L',slot:0},
+    {t:'Shoulder',comp:'servo-mg996r',a:[0,0.62,0],side:'L',slot:1},
+    {t:'Elbow',comp:'servo-mg996r',a:[0,1.02,0],side:'L',slot:2},
+    {t:'Wrist + gripper',comp:'servo-sg90',a:[0.46,1.34,0],side:'R',slot:0},
+    {t:'PCA9685',comp:'pca9685',a:[-0.9,0.1,0.55],side:'R',slot:1},
+    {t:'Arduino UNO',comp:'arduino-uno',a:[0.95,0.1,0.55],side:'R',slot:2},
+  ]),
+  wiring: mkWiring([
+    ['Servo signal → PCA9685 channel','signal'],
+    ['Servo V+ → 5–6V servo rail','power'],
+    ['Servo GND → common GND','ground'],
+    ['PCA9685 VCC → Arduino 5V','power'],
+    ['PCA9685 SDA → Arduino A4','sda'],
+    ['PCA9685 SCL → Arduino A5','scl'],
+    ['PCA9685 V+ → external 5–6V supply','power'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const servoMat=new THREE.MeshStandardMaterial({color:0x1b1b1f,roughness:0.5,metalness:0.2,transparent:true});
+    const blueMat=new THREE.MeshStandardMaterial({color:0x2b6cff,roughness:0.5,metalness:0.1,transparent:true});
+    const servo=(w,h,d,m)=>{ const g=group(); g.add(rbox(w,h,d,0.02,m||servoMat)); const horn=cyl(0.06,0.06,0.03,M.accent(),16); horn.position.y=h/2+0.015; g.add(horn); return g; };
+    { const g=group(); const foot=cyl(0.45,0.5,0.12,M.dark(),36); foot.position.y=0.06; g.add(foot);
+      const turn=cyl(0.33,0.35,0.1,M.alu(),36); turn.position.y=0.16; g.add(turn);
+      const bs=servo(0.32,0.3,0.18); bs.position.y=0.3; g.add(bs); part(0,[0,-1.4,0],g); }
+    { const g=group(); g.position.y=0.36;
+      const bracket=rbox(0.22,0.24,0.32,0.03,M.anod()); bracket.position.y=0.16; g.add(bracket);
+      const sh=servo(0.3,0.38,0.18); sh.position.y=0.2; g.add(sh);
+      const upper=rbox(0.16,0.6,0.1,0.03,M.alu()); upper.position.y=0.62; g.add(upper);
+      part(1,[-1.3,0.4,0],g); }
+    { const g=group(); g.position.set(0,1.02,0);
+      const el=servo(0.26,0.32,0.16); g.add(el);
+      const fore=rbox(0.14,0.5,0.09,0.03,M.alu()); fore.position.set(0.16,0.24,0); fore.rotation.z=-0.6; g.add(fore);
+      part(2,[1.3,0.4,0],g); }
+    { const g=group(); g.position.set(0.34,1.28,0); const wr=servo(0.16,0.2,0.1,blueMat); g.add(wr); part(3,[1.3,0.3,0],g); }
+    { const g=group(); g.position.set(0.5,1.36,0);
+      const palm=rbox(0.1,0.1,0.18,0.02,M.dark()); g.add(palm);
+      const fL=rbox(0.05,0.22,0.04,0.01,M.alu()); fL.position.set(0.07,0.14,0.06); g.add(fL);
+      const fR=rbox(0.05,0.22,0.04,0.01,M.alu()); fR.position.set(0.07,0.14,-0.06); g.add(fR);
+      part(4,[1.3,0.2,0],g); }
+    { const g=group(); g.position.set(-0.9,0.04,0.55); g.add(plate(0.62,0.26,0.04,M.pcbBlue(),0.02));
+      for(let i=0;i<16;i++){ const h=box(0.02,0.05,0.08,M.header()); h.position.set(-0.27+i*0.036,0.04,-0.05); g.add(h); }
+      const term=rbox(0.12,0.06,0.09,0.01,M.accent()); term.position.set(0.24,0.04,0.06); g.add(term);
+      part(5,[-1.4,0.6,0],g); }
+    { const g=group(); g.position.set(0.95,0.04,0.55);
+      g.add(plate(0.7,0.5,0.05,new THREE.MeshStandardMaterial({color:0x0f6b80,roughness:0.5,transparent:true}),0.04));
+      const usb=rbox(0.16,0.1,0.16,0.02,M.shield()); usb.position.set(-0.33,0.06,0.12); g.add(usb);
+      const jack=cyl(0.05,0.05,0.14,M.dark(),16); jack.rotation.z=Math.PI/2; jack.position.set(-0.37,0.05,-0.12); g.add(jack);
+      const mcu=rbox(0.2,0.04,0.08,0.01,M.chip()); mcu.position.set(0.08,0.06,0); g.add(mcu);
+      part(6,[1.5,0.6,0],g); }
+    wire(6, v(0.6,0.1,0.5), v(-0.6,0.1,0.5), WIRE.blue, 0.011);
+    wire(6, v(0.6,0.1,0.44), v(-0.6,0.1,0.44), WIRE.yellow, 0.011);
+    wire(6, v(-0.9,0.12,0.42), v(0.0,0.3,0.06), WIRE.red, 0.011);
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// Self-Balancing Robot
+// ───────────────────────────────────────────────────────────────────────────
+const balanceBot = {
+  id:'balance-bot', title:'Self-Balancing Robot', handle:'@build.balance', subtitle:'ESP32 + MPU6050 · stepper balancer',
+  badge:'real wiring · IMU loop',
+  sources:[{name:'HowToMechatronics',url:'https://howtomechatronics.com/tutorials/arduino/stepper-motors-and-arduino-the-ultimate-guide/'},{name:'MPU6050',url:'https://components101.com/sensors/mpu6050-module'}],
+  components:['esp32-wroom-32-devkit-v1','mpu6050','nema17-stepper','a4988-driver','lipo-battery'],
+  concepts: mkConcepts(['i2c','digital','cell_count','voltage_regulator']),
+  camera:{ pos:[3.4,2.6,4.0], target:[0,0.6,0] },
+  steps:[
+    ['Chassis decks','Three PCB decks on standoffs — a tall, narrow frame.','We start with a tall, narrow stack of decks held by standoffs.'],
+    ['Steppers + wheels','Two NEMA 17 steppers drive the wheels — precise, torquey.','Two stepper motors turn the wheels with precise, repeatable steps.'],
+    ['A4988 drivers','One stepper driver per motor takes STEP/DIR pulses.','Each motor gets an A-four-nine-eight-eight driver.'],
+    ['ESP32 controller','The ESP32 runs the fast balancing loop.','The ESP32 runs the fast balancing loop.'],
+    ['MPU6050 IMU','The IMU measures tilt — the heart of balancing.','An MPU-six-oh-five-oh measures tilt — without it the robot just falls.'],
+    ['Battery','A LiPo powers the motors and electronics.','A LiPo pack powers everything on board.'],
+    ['Wiring','IMU on I²C, STEP/DIR to drivers, coils to motors.','Wire it up: the IMU on I²C, step and direction to the drivers, coils to the motors.'],
+    ['✅ Balancer','Specs from InvenSense + stepper guides.','And it balances on two wheels like an inverted pendulum.'],
+  ],
+  labels: mkLabels([
+    {t:'ESP32',comp:'esp32-wroom-32-devkit-v1',a:[0,0.74,0],side:'L',slot:0},
+    {t:'MPU6050',comp:'mpu6050',a:[0.16,0.78,0],side:'L',slot:1},
+    {t:'A4988 ×2',comp:'a4988-driver',a:[0.18,0.18,0],side:'L',slot:2},
+    {t:'NEMA 17 ×2',comp:'nema17-stepper',a:[0.42,0.12,0],side:'R',slot:0},
+    {t:'LiPo',comp:'lipo-battery',a:[0,1.12,0],side:'R',slot:1},
+  ]),
+  wiring: mkWiring([
+    ['MPU6050 SDA/SCL → ESP32 I²C','sda'],
+    ['MPU6050 VCC/GND → 3V3 / GND','power'],
+    ['ESP32 → A4988 STEP / DIR (×2)','signal'],
+    ['A4988 → NEMA17 coils (1A 1B 2A 2B)','motor'],
+    ['A4988 VMOT → battery +','power'],
+    ['Battery − → common GND','ground'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    { const g=group();
+      [0.12,0.7,1.05].forEach(y=>{ const d=plate(0.66,0.46,0.04,M.pcbBlack(),0.04); d.position.y=y; g.add(d); });
+      [[0.26,0.16],[0.26,-0.16],[-0.26,0.16],[-0.26,-0.16]].forEach(([x,z])=>{ const s=cyl(0.02,0.02,0.95,M.alu(),10); s.position.set(x,0.585,z); g.add(s); });
+      part(0,[0,-1.2,0],g); }
+    [-1,1].forEach(s=>{ const g=group(); g.position.set(s*0.42,0.12,0);
+      const motor=rbox(0.3,0.3,0.3,0.02,new THREE.MeshStandardMaterial({color:0x2a2d33,roughness:0.4,metalness:0.7,transparent:true})); g.add(motor);
+      const cap=cyl(0.13,0.13,0.02,M.alu(),20); cap.rotation.z=Math.PI/2; cap.position.x=s*0.16; g.add(cap);
+      const wheel=cyl(0.34,0.34,0.1,M.rubber(),28); wheel.rotation.z=Math.PI/2; wheel.position.x=s*0.27; g.add(wheel);
+      const hub=cyl(0.12,0.12,0.11,M.accent(),20); hub.rotation.z=Math.PI/2; hub.position.x=s*0.28; g.add(hub);
+      part(1,[s*1.3,0,0],g); });
+    [-1,1].forEach(s=>{ const g=group(); g.position.set(s*0.16,0.16,0.0);
+      const b=rbox(0.18,0.05,0.22,0.01,new THREE.MeshStandardMaterial({color:0x7a1f1f,roughness:0.5,transparent:true})); g.add(b);
+      const ic=rbox(0.08,0.04,0.08,0.01,M.chip()); ic.position.y=0.04; g.add(ic);
+      const hs=rbox(0.07,0.06,0.07,0.005,M.alu()); hs.position.set(0,0.06,0); g.add(hs);
+      part(2,[0,1.2,0],g); });
+    { const g=group(); g.position.set(0,0.74,0); g.add(plate(0.48,0.26,0.04,M.pcbBlack(),0.02));
+      const sh=rbox(0.2,0.04,0.16,0.01,M.shield()); sh.position.set(-0.1,0.04,0); g.add(sh);
+      const usb=rbox(0.1,0.05,0.1,0.02,M.cap()); usb.position.set(0.2,0.03,0); g.add(usb);
+      part(3,[1.3,0.4,0],g); }
+    { const g=group(); g.position.set(0.14,0.78,0.0); g.add(plate(0.16,0.1,0.03,M.pcbBlue(),0.01)); const ic=rbox(0.04,0.03,0.04,0.005,M.chip()); ic.position.y=0.03; g.add(ic); part(4,[1.2,0.3,0],g); }
+    { const g=group(); g.position.set(0,1.12,0); const b=rbox(0.48,0.14,0.24,0.03,M.batt()); g.add(b); part(5,[0,1.4,0],g); }
+    wire(6, v(0.1,0.74,0.0), v(0.1,0.2,0.0), WIRE.blue, 0.01);
+    [-1,1].forEach(s=>{ wire(6, v(s*0.16,0.2,0.05), v(s*0.34,0.16,0.05), WIRE.white, 0.012); });
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// Walking Hexapod (stylized — one leg pattern ×6)
+// ───────────────────────────────────────────────────────────────────────────
+const hexapod = {
+  id:'hexapod', title:'Walking Hexapod', handle:'@build.hexapod', subtitle:'18× MG996R · PCA9685',
+  badge:'real specs · 6 legs',
+  sources:[{name:'Adafruit PCA9685',url:'https://learn.adafruit.com/16-channel-pwm-servo-driver'},{name:'MG996R datasheet',url:'https://components101.com/motors/mg996r-servo-motor-datasheet'}],
+  components:['servo-mg996r','pca9685','arduino-uno','lipo-battery'],
+  concepts: mkConcepts(['pwm','i2c','bec','c_rating']),
+  camera:{ pos:[3.8,2.8,4.2], target:[0,0.42,0] },
+  steps:[
+    ['Hex body','A six-sided chassis — the core every leg bolts to.','We start with a six-sided body — the core every leg attaches to.'],
+    ['Hip servos','One MG996R per leg swings it forward and back.','Each leg gets a hip servo to swing it forward and back.'],
+    ['Legs (femur + tibia)','Brackets reach out and down to the feet.','Then the leg segments reach out and down to the feet.'],
+    ['Servo driver','A PCA9685 fans out pulses to all the servos.','A servo driver fans out pulses to every joint.'],
+    ['Battery','A LiPo feeds the hungry servo rail.','A LiPo pack feeds the hungry servos.'],
+    ['Wiring','Every servo signal returns to a driver channel.','Every servo signal runs back to a driver channel.'],
+    ['✅ Hexapod','18 servos, three per leg — specs from TowerPro.','Eighteen servos, three per leg — a walking hexapod.'],
+  ],
+  labels: mkLabels([
+    {t:'Hip servos',comp:'servo-mg996r',a:[0.5,0.5,0],side:'L',slot:0},
+    {t:'PCA9685',comp:'pca9685',a:[0,0.66,0],side:'L',slot:1},
+    {t:'Arduino',comp:'arduino-uno',a:[0,0.66,0.12],side:'R',slot:0},
+    {t:'LiPo',comp:'lipo-battery',a:[0,0.42,0],side:'R',slot:1},
+  ]),
+  wiring: mkWiring([
+    ['Each servo signal → PCA9685 channel','signal'],
+    ['Servos V+ → 5–6V rail','power'],
+    ['Servos GND → common GND','ground'],
+    ['Arduino → PCA9685 (I²C)','sda'],
+    ['LiPo → BEC → 5–6V servo rail','power'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const servoMat=new THREE.MeshStandardMaterial({color:0x1b1b1f,roughness:0.5,transparent:true});
+    const N=6, R=0.5, ang=i=>i/N*Math.PI*2;
+    { const g=group(); const body=cyl(R,R,0.08,M.carbon(),6); body.position.y=0.5; g.add(body);
+      const top=cyl(R*0.66,R*0.66,0.05,M.carbon(),6); top.position.y=0.6; g.add(top); part(0,[0,-1.0,0],g); }
+    { const g=group(); for(let i=0;i<N;i++){ const a=ang(i); const s=rbox(0.16,0.16,0.22,0.02,servoMat);
+        s.position.set(Math.cos(a)*R,0.5,Math.sin(a)*R); s.rotation.y=-a; g.add(s); } part(1,[0,0.8,0],g); }
+    { const g=group(); for(let i=0;i<N;i++){ const a=ang(i), bx=Math.cos(a), bz=Math.sin(a);
+        const femur=rbox(0.34,0.06,0.06,0.02,M.alu()); femur.position.set(bx*(R+0.26),0.5,bz*(R+0.26)); femur.rotation.y=-a; g.add(femur);
+        const tibia=rbox(0.06,0.4,0.06,0.02,M.anod()); tibia.position.set(bx*(R+0.44),0.32,bz*(R+0.44)); g.add(tibia);
+        const foot=cyl(0.05,0.025,0.05,M.rubber(),10); foot.position.set(bx*(R+0.44),0.12,bz*(R+0.44)); g.add(foot); }
+      part(2,[0,0.6,0],g); }
+    { const g=group(); g.position.set(0,0.64,0); g.add(plate(0.5,0.24,0.03,M.pcbBlue(),0.02));
+      for(let i=0;i<16;i++){ const h=box(0.018,0.04,0.06,M.header()); h.position.set(-0.22+i*0.03,0.03,-0.04); g.add(h); } part(3,[0,1.0,0],g); }
+    { const g=group(); g.position.set(0,0.42,0); const b=rbox(0.34,0.12,0.18,0.02,M.batt()); g.add(b); part(4,[0,-0.8,0],g); }
+    for(let i=0;i<N;i++){ const a=ang(i); wire(5, v(0,0.64,0), v(Math.cos(a)*R,0.52,Math.sin(a)*R), WIRE.yellow, 0.008); }
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// NeoPixel LED Clock
+// ───────────────────────────────────────────────────────────────────────────
+const neopixelClock = {
+  id:'neopixel-clock', title:'NeoPixel LED Clock', handle:'@build.clock', subtitle:'ESP32 + WS2812B + DS3231',
+  badge:'real wiring · addressable RGB',
+  sources:[{name:'WS2812B datasheet',url:'https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf'},{name:'DS3231 RTC',url:'https://lastminuteengineers.com/ds3231-rtc-arduino-tutorial/'}],
+  components:['esp32-wroom-32-devkit-v1','ws2812b','ds3231-rtc'],
+  concepts: mkConcepts(['digital','i2c','decoupling','power']),
+  camera:{ pos:[3.0,2.6,3.6], target:[0,0.1,-0.25] },
+  steps:[
+    ['Ring PCB','A round board to carry the LED ring.','We start with a round board to hold the LED ring.'],
+    ['WS2812B ring','24 addressable RGB LEDs, chained on one data wire.','Twenty-four addressable LEDs chain together on a single data wire.'],
+    ['Light it up','Each LED is independently 24-bit colour.','Each LED can be any of sixteen million colours, individually.'],
+    ['ESP32','The ESP32 drives the data line and keeps WiFi time.','The ESP32 drives the LEDs and can sync time over WiFi.'],
+    ['DS3231 RTC','A real-time clock keeps accurate time, even powered off.','A real-time clock keeps the time even when it is unplugged.'],
+    ['Wiring','Data + 5V to the ring, I²C to the clock.','Wire data and five volts to the ring, and the clock on I²C.'],
+    ['✅ LED clock','Specs from the WS2812B + DS3231 datasheets.','And that is a glowing, accurate NeoPixel clock.'],
+  ],
+  labels: mkLabels([
+    {t:'WS2812B ring',comp:'ws2812b',a:[0.5,0.06,0],side:'L',slot:0},
+    {t:'ESP32',comp:'esp32-wroom-32-devkit-v1',a:[0,0.05,-0.9],side:'L',slot:1},
+    {t:'DS3231 RTC',comp:'ds3231-rtc',a:[0.7,0.05,-0.5],side:'R',slot:0},
+  ]),
+  wiring: mkWiring([
+    ['WS2812B DIN → ESP32 GPIO','signal'],
+    ['WS2812B 5V → ESP32 5V (VIN/USB)','power'],
+    ['WS2812B GND → ESP32 GND','ground'],
+    ['DS3231 SDA → ESP32 GPIO21','sda'],
+    ['DS3231 SCL → ESP32 GPIO22','scl'],
+    ['DS3231 VCC/GND → 3V3 / GND','power'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const NLED=24;
+    { const g=group(); const ring=cyl(0.62,0.62,0.06,M.pcbBlack(),48); g.add(ring);
+      const hole=cyl(0.34,0.34,0.07,M.dark(),48); hole.position.y=0.005; g.add(hole); part(0,[0,-1.0,0],g); }
+    { const g=group(); for(let i=0;i<NLED;i++){ const a=i/NLED*Math.PI*2;
+        const led=box(0.06,0.03,0.06,new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:0.4,transparent:true}));
+        led.position.set(Math.cos(a)*0.5,0.05,Math.sin(a)*0.5); g.add(led); } part(1,[0,0.6,0],g); }
+    { const g=group(); for(let i=0;i<NLED;i++){ const a=i/NLED*Math.PI*2; const col=new THREE.Color().setHSL(i/NLED,0.9,0.55);
+        const m=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.3,roughness:0.3,transparent:true});
+        const led=box(0.064,0.034,0.064,m); led.position.set(Math.cos(a)*0.5,0.052,Math.sin(a)*0.5); g.add(led); } part(2,[0,0.3,0],g); }
+    { const g=group(); g.position.set(0,0.02,-0.92); g.add(plate(0.5,0.26,0.04,M.pcbBlack(),0.02));
+      const sh=rbox(0.2,0.04,0.16,0.01,M.shield()); sh.position.set(-0.1,0.04,0); g.add(sh);
+      const usb=rbox(0.1,0.05,0.1,0.02,M.cap()); usb.position.set(0.22,0.03,0); g.add(usb); part(3,[0,0.0,-1.4],g); }
+    { const g=group(); g.position.set(0.72,0.02,-0.5); g.add(plate(0.3,0.18,0.04,M.pcbBlue(),0.02));
+      const coin=cyl(0.07,0.07,0.04,M.alu(),20); coin.position.y=0.04; g.add(coin); part(4,[1.2,0.0,0],g); }
+    wire(5, v(0.0,0.05,-0.62), v(0.0,0.05,-0.8), WIRE.green, 0.01);
+    wire(5, v(0.12,0.05,-0.8), v(0.6,0.05,-0.55), WIRE.blue, 0.009);
+    wire(5, v(0.18,0.05,-0.8), v(0.66,0.05,-0.55), WIRE.yellow, 0.009);
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// Raspberry Pi 4 Home Server
+// ───────────────────────────────────────────────────────────────────────────
+const piServer = {
+  id:'pi-server', title:'Raspberry Pi 4 Server', handle:'@build.pi', subtitle:'Raspberry Pi 4 · SSD home server',
+  badge:'real specs · USB3 boot',
+  sources:[{name:'Raspberry Pi specs',url:'https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/'},{name:'Pi 4 product brief',url:'https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-product-brief.pdf'}],
+  components:['raspberry-pi-4','ssd-sata'],
+  concepts: mkConcepts(['power','i2c','spi','uart']),
+  camera:{ pos:[3.6,2.7,3.9], target:[0,0.1,0.2] },
+  steps:[
+    ['Raspberry Pi 4','A full quad-core Linux computer on one board.','The Raspberry Pi 4 — a full quad-core Linux computer on a single board.'],
+    ['I/O ports','Dual USB3 + USB2 and Gigabit Ethernet.','Along one edge: USB ports and Gigabit Ethernet.'],
+    ['Cooling','A heatsink + fan keeps the SoC cool under load.','A heatsink and fan keep the chip cool when it works hard.'],
+    ['microSD','The boot card slots in underneath.','A microSD card slots in underneath to boot.'],
+    ['SSD over USB3','A 2.5″ SSD on USB3 — faster and more reliable than SD.','For a server, a real SSD on USB three is faster and far more reliable.'],
+    ['USB-C power','5V at 3A feeds the whole board.','Power is five volts at three amps over USB-C.'],
+    ['✅ Pi server','Specs from the official Raspberry Pi datasheet.','And that is a tidy little home server.'],
+  ],
+  labels: mkLabels([
+    {t:'Raspberry Pi 4',comp:'raspberry-pi-4',a:[-0.1,0.06,0],side:'L',slot:0},
+    {t:'I/O ports',s:'USB3 ×2 · GbE',a:[0.78,0.12,0],side:'L',slot:1},
+    {t:'Cooling',s:'heatsink + fan',a:[-0.1,0.26,0],side:'R',slot:0},
+    {t:'SSD',comp:'ssd-sata',a:[0,0.08,0.95],side:'R',slot:1},
+    {t:'microSD',s:'boot card',a:[-0.7,0.0,0],side:'R',slot:2},
+  ]),
+  wiring: mkWiring([
+    ['USB-C → 5V / 3A power','power'],
+    ['SSD → USB 3.0 port (USB-SATA)','signal'],
+    ['Ethernet → LAN (Gigabit)','neutral'],
+    ['microSD → boot storage','neutral'],
+    ['Fan → 5V / GND header','power'],
+  ]),
+  build(ctx){
+    const {M,box,rbox,cyl,plate,part,wire,v,group}=ctx; const THREE=ctx.THREE; const WIRE=kbWire();
+    const greenMat=new THREE.MeshStandardMaterial({color:0x1f6f54,roughness:0.5,metalness:0.2,transparent:true});
+    { const g=group(); g.add(plate(1.5,1.0,0.05,greenMat,0.06));
+      const soc=rbox(0.22,0.05,0.22,0.01,M.chip()); soc.position.set(-0.1,0.05,0.0); g.add(soc);
+      const ram=rbox(0.16,0.04,0.12,0.01,M.chip()); ram.position.set(0.18,0.05,0.2); g.add(ram);
+      const hdr=box(0.92,0.06,0.07,M.header()); hdr.position.set(0.0,0.06,-0.42); g.add(hdr);
+      part(0,[0,-1.2,0],g); }
+    { const g=group();
+      const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.set(0.78,0.1,-0.28); g.add(eth);
+      [0.0,0.28].forEach(z=>{ const usb=rbox(0.18,0.13,0.16,0.01,M.shield()); usb.position.set(0.78,0.09,z); g.add(usb); });
+      part(1,[1.4,0.3,0],g); }
+    { const g=group(); g.position.set(-0.1,0.08,0.0); const hs=rbox(0.26,0.12,0.26,0.01,M.alu()); hs.position.y=0.06; g.add(hs); part(2,[0,1.0,0],g); }
+    { const g=group(); g.position.set(-0.1,0.24,0.0); const fanbody=cyl(0.13,0.13,0.05,M.dark(),24); g.add(fanbody);
+      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const bl=box(0.11,0.01,0.035,M.plastic()); bl.position.set(Math.cos(a)*0.06,0,Math.sin(a)*0.06); bl.rotation.y=-a; g.add(bl); }
+      part(2,[0,1.2,0],g,{spin:true}); }
+    { const g=group(); g.position.set(-0.72,-0.02,0.0); const sd=rbox(0.12,0.015,0.16,0.005,M.gold()); g.add(sd); part(3,[-1.2,0,0],g); }
+    { const g=group(); g.position.set(0.0,0.06,0.95);
+      const ssd=rbox(0.8,0.1,0.56,0.02,new THREE.MeshStandardMaterial({color:0x3a3f47,roughness:0.35,metalness:0.8,transparent:true})); g.add(ssd);
+      const label=plate(0.5,0.32,0.005,M.plastic(),0.02); label.position.y=0.055; g.add(label);
+      part(4,[0,0.0,1.4],g); }
+    { const g=group(); const usbc=rbox(0.12,0.06,0.07,0.01,M.cap()); usbc.position.set(-0.6,0.06,-0.42); g.add(usbc); part(5,[-1.0,0.4,0],g); }
+    wire(4, v(0.45,0.08,0.62), v(0.78,0.1,0.14), WIRE.blue, 0.014);
+    wire(5, v(-0.66,0.06,-0.42), v(-1.0,0.06,-0.42), WIRE.red, 0.016);
+  },
+};
+
+const BUILDS = [ ledCircuit, buttonLed, fpvDrone, iotSensor, esp32cam, robotArm, balanceBot, hexapod, neopixelClock, piServer ];
+
+// Dev-time sanity check: warn if any build references a component id missing from the KB.
+BUILDS.forEach(b => assertIds(b.components));
+
+
+const $ = id => document.getElementById(id);
+const topbar=$('topbar'), cnum=$('cnum'), ctitle=$('ctitle'), cdesc=$('cdesc');
+let segs=[];
+
+const engine = createEngine({
+  mountEl: $('stage'), labelsEl: $('labels'), leadersEl: $('leaders'),
+  onStep: (info) => {
+    cnum.textContent = info.isOverview ? 'Overview' : `Step ${info.index+1} / ${info.total-1}`;
+    ctitle.textContent = info.title; cdesc.innerHTML = info.descHtml;
+    segs.forEach((s,i)=> s.style.width = i<info.index ? '100%' : '0%');
+    const cap=$('cap'); if(cap){ cap.style.animation='none'; void cap.offsetWidth; cap.style.animation='capin .3s ease'; }
+  },
+  onProgress: (i,e) => { if(segs[i]) segs[i].style.width = (e*100)+'%'; },
+  onFocus: (info) => { const back=$('back');
+    if(info){ cnum.textContent='PART · zoomed'; ctitle.textContent=info.t; cdesc.innerHTML=info.s||''; $('src').innerHTML=''; back.style.display='inline-flex'; }
+    else { back.style.display='none'; } },
+});
+window.__view = engine.view;
+
+let bi = 0, currentDef = null;
+function showHint(){ const h=$('hint'); if(!h) return; h.style.opacity='1'; clearTimeout(window.__ht); window.__ht=setTimeout(()=>{ h.style.opacity='0'; },4500); }
+function buildDots(){ const d=$('dots'); d.innerHTML=''; BUILDS.forEach((_,i)=>{ const el=document.createElement('div'); el.className='d'+(i===bi?' on':''); d.appendChild(el); }); }
+function buildSegs(n){ topbar.innerHTML=''; segs=[]; for(let i=0;i<n;i++){ const seg=document.createElement('div'); seg.className='seg'; const fill=document.createElement('i'); seg.appendChild(fill); topbar.appendChild(seg); segs.push(fill); } }
+
+function goBuild(i){
+  bi = (i % BUILDS.length + BUILDS.length) % BUILDS.length;
+  const def = BUILDS[bi]; currentDef = def;
+  $('who').innerHTML = `${def.handle}<small>${def.subtitle}</small>`;
+  showHint();
+  $('src').innerHTML = 'sources: ' + (def.sources||[]).map(s=>`<a href="${s.url}" target="_blank">${s.name}</a>`).join(' · ');
+  $('wirerows').innerHTML = (def.wiring||[]).map(([t,c])=>`<div class="row"><span class="dot" style="background:${c}"></span>${t}</div>`).join('');
+  $('wiring').classList.remove('on');
+  $('conrows').innerHTML = (def.concepts||[]).map(c=>`<div class="crow"><b>${c.name}</b>${c.formula?`<code>${c.formula}</code>`:''}<span>${c.detail}</span></div>`).join('');
+  $('concepts').classList.remove('on');
+  const bom = def.bom||[];
+  $('bomrows').innerHTML = bom.map(([n,v,u,p])=>`<div class="brow"><span class="bn">${n}<small>${v}</small></span><span class="bp">${p||''}</span><a class="buy" href="${u}" target="_blank" rel="noopener">Buy</a></div>`).join('');
+  const tot = bom.reduce((s,r)=>s + (parseFloat((r[3]||'').replace(/[^0-9.]/g,''))||0), 0);
+  $('btot').textContent = bom.length ? `≈ kit total $${tot.toFixed(0)} · prices approximate, links are vendor searches` : '';
+  $('bom').classList.remove('on');
+  $('mtxt').textContent = 'original audio · ' + def.handle;
+  $('likec').textContent = ['18.2k','11.3k','24.7k','9,204','15.1k'][bi] || '12k';
+  buildSegs((def.steps||[]).length - 1);
+  buildDots();
+  engine.loadBuild(def);
+  $('play').textContent = '❚❚';
+}
+
+// navigation
+let wheelAcc=0, wheelT=0;
+addEventListener('wheel', e=>{ if($('wiring').classList.contains('on')||$('concepts').classList.contains('on')||$('bom').classList.contains('on')) return; const now=Date.now(); if(now-wheelT>400) wheelAcc=0; wheelT=now; wheelAcc+=e.deltaY; if(Math.abs(wheelAcc)>200){ const dir=wheelAcc>0?1:-1; wheelAcc=0; goBuild(bi+dir); } }, {passive:true});
+addEventListener('keydown', e=>{ if(e.key==='ArrowDown'){e.preventDefault();goBuild(bi+1);} if(e.key==='ArrowUp'){e.preventDefault();goBuild(bi-1);} if(e.key===' '){e.preventDefault();$('play').click();} });
+$('like').onclick=()=>$('like').classList.toggle('on');
+$('save').onclick=()=>$('save').classList.toggle('saved');
+$('comment').onclick=()=>{}; $('share').onclick=()=>{};
+let ty=0, tt=0;
+const reel=$('reel');
+reel.addEventListener('touchstart', e=>{ ty=e.touches[0].clientY; tt=Date.now(); }, {passive:true});
+reel.addEventListener('touchend', e=>{ const dy=e.changedTouches[0].clientY-ty, dt=Date.now()-tt; if(dt<600 && Math.abs(dy)>90){ goBuild(bi + (dy<0?1:-1)); } }, {passive:true});
+
+$('play').onclick=()=>{ $('play').textContent = engine.togglePlay() ? '❚❚' : '▶'; };
+$('mute').onclick=()=>{ const m=!engine.isMuted(); engine.setMuted(!m); $('mute').textContent = m ? '🔊' : '🔇'; if(m) engine.restart(); };
+$('parts').onclick=()=>{ engine.setPlaying(false); $('play').textContent='▶'; engine.gotoOverview(); };
+$('back').onclick=()=>{ engine.resetView(); };
+$('wirebtn').onclick=()=>{ $('concepts').classList.remove('on'); $('bom').classList.remove('on'); $('wiring').classList.toggle('on'); };
+$('conbtn').onclick=()=>{ $('wiring').classList.remove('on'); $('bom').classList.remove('on'); $('concepts').classList.toggle('on'); };
+$('bombtn').onclick=()=>{ $('wiring').classList.remove('on'); $('concepts').classList.remove('on'); $('bom').classList.toggle('on'); };
+
+// ---- clip export: record ~15s of the current build (3D + burned-in caption) → webm ----
+const composite=document.createElement('canvas'); const cctx=composite.getContext('2d'); let recording=false, rec=null;
+const recBtn=$('rec');
+if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ if(recBtn) recBtn.style.display='none'; }
+function drawCaption(){ const w=composite.width,h=composite.height,px=w/540; cctx.textBaseline='top'; cctx.shadowColor='rgba(0,0,0,0.55)'; cctx.shadowBlur=8*px;
+  cctx.fillStyle='#fff'; cctx.font=`600 ${15*px}px -apple-system,Segoe UI,Roboto,sans-serif`; cctx.fillText(currentDef?currentDef.handle:'',54*px,32*px);
+  cctx.fillStyle='#aeb8c2'; cctx.font=`400 ${11*px}px -apple-system,Segoe UI,Roboto,sans-serif`; cctx.fillText(currentDef?currentDef.subtitle:'',54*px,54*px);
+  const idx=engine.current(); const steps=currentDef?currentDef.steps:[]; const st=steps[idx]||['',''];
+  cctx.fillStyle='#46e0c0'; cctx.font=`700 ${11*px}px -apple-system,Segoe UI,Roboto,sans-serif`; cctx.fillText(idx===steps.length-1?'OVERVIEW':'STEP '+(idx+1)+' / '+(steps.length-1),30*px,h-152*px);
+  cctx.fillStyle='#fff'; cctx.font=`700 ${21*px}px -apple-system,Segoe UI,Roboto,sans-serif`; cctx.fillText(st[0]||'',30*px,h-128*px);
+  cctx.shadowBlur=0; }
+function recordClip(){ const src=document.querySelector('#stage canvas'); if(!src||!window.MediaRecorder) return;
+  if(recording){ recording=false; if(rec&&rec.state!=='inactive') rec.stop(); return; }
+  composite.width=src.width; composite.height=src.height;
+  const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm']; const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'video/webm';
+  rec=new MediaRecorder(composite.captureStream(30),{mimeType:mime}); const chunks=[];
+  rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  rec.onstop=()=>{ recording=false; recBtn.textContent='⏺'; const blob=new Blob(chunks,{type:mime}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='edureels-'+(currentDef?currentDef.id:'clip')+'.webm'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); };
+  recording=true; recBtn.textContent='⏹'; engine.setMuted(true); engine.restart(); engine.setPlaying(true); rec.start();
+  const t0=performance.now();
+  (function paint(){ if(!recording) return; cctx.fillStyle='#070810'; cctx.fillRect(0,0,composite.width,composite.height); cctx.drawImage(src,0,0,composite.width,composite.height); drawCaption(); if(performance.now()-t0<15500) requestAnimationFrame(paint); else if(rec&&rec.state!=='inactive') rec.stop(); })();
+}
+if(recBtn) recBtn.onclick=recordClip;
+
+buildDots(); goBuild(0);
+window.__app = { engine, goBuild };
+window.__rec = { composite, cctx, drawCaption, recordClip };
+</script>
+</body>
+</html>
