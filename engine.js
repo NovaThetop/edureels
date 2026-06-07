@@ -143,16 +143,26 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
     return part(step, [0,0.12,0], g);
   }
   // Load a real glTF model as a build part (async — flies in like procedural parts once loaded).
-  // KiCad/antmicro-style models are Z-up + millimetres: pass rot:[-Math.PI/2,0,0] and a mm→scene `scale`.
+  // antmicro/KiCad glTF are Y-up + millimetre-valued, so `scale` is units-per-mm for the build.
+  // opts.center: recenter the model on XZ and seat its base at pos.y (antmicro origins sit at the
+  //   footprint reference, not the body centre) — so `pos` is just where you want it on the board and
+  //   `rot:[0,θ,0]` aims the connector opening. opts.emi tunes envMapIntensity.
   // Non-breaking: on load failure it logs + (optionally) runs a procedural `fallback(group)`, so the app never breaks.
   function model(step, url, opts={}){
     const g=new THREE.Group();
     if(opts.pos) g.position.set(...opts.pos);
-    if(opts.rot) g.rotation.set(...opts.rot);
     const sc=opts.scale ?? 1;
     gltfLoader.loadAsync(url).then(gltf=>{ const m=gltf.scene; m.scale.setScalar(sc);
-      m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+      if(opts.rot) m.rotation.set(...opts.rot);
+      if(opts.center){ m.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(m); const c=new THREE.Vector3(); b.getCenter(c);
+        m.position.x-=c.x; m.position.z-=c.z; m.position.y-=b.min.y; }
+      m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true;
+        (Array.isArray(o.material)?o.material:[o.material]).forEach(mat=>{ if(!mat) return; mat.transparent=true; mat.userData.base = mat.opacity ?? 1; mat.envMapIntensity = opts.emi ?? 1.0; g.userData.mats.push(mat); }); } });
       g.add(m);
+      // register the just-loaded materials into the fade system and snap them to this part's current reveal
+      // (g.scale, set by applyPart, encodes reveal progress) so the model fades in with assembly instead of popping.
+      const p=Math.max(0,Math.min(1,(g.scale.x-0.82)/0.18));
+      g.userData.mats.forEach(mat=>{ mat.opacity=(mat.userData.base??1)*p; });
     }).catch(e=>{ console.warn('[model] load failed:', url, e&&e.message||e); if(typeof opts.fallback==='function') opts.fallback(g); });
     return part(step, opts.from || [0,0.6,0], g, {spin:opts.spin});
   }
@@ -253,7 +263,7 @@ export function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress,
     setPlaying:(b)=>{ playing=b; if(!b&&window.speechSynthesis) window.speechSynthesis.cancel(); },
     isPlaying:()=>playing,
     setMuted:(b)=>{ muted=b; if(b&&window.speechSynthesis) window.speechSynthesis.cancel(); }, isMuted:()=>muted,
-    restart:()=>setStep(0), resize, view:{camera,controls}, current:()=>current,
+    restart:()=>setStep(0), resize, view:{camera,controls,scene}, current:()=>current,
     resetView, focusLabel:(i)=>{ if(LABELS[i]) focusAnchor(LABELS[i]); }, gotoOverview:()=>setStep(STEPS.length-1),
     labelList:()=>LABELS.map(L=>({t:L.t,s:L.s})), isFocused:()=>!!focus,
   };

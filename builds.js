@@ -816,10 +816,12 @@ const piServer = {
       const ram=rbox(0.16,0.04,0.12,0.01,M.chip()); ram.position.set(0.18,0.05,0.2); g.add(ram);
       const hdr=box(0.92,0.06,0.07,M.header()); hdr.position.set(0.0,0.06,-0.42); g.add(hdr);
       part(0,[0,-1.2,0],g); }
-    { const g=group();
-      const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.set(0.78,0.1,-0.28); g.add(eth);
-      [0.0,0.28].forEach(z=>{ const usb=rbox(0.18,0.13,0.16,0.01,M.shield()); usb.position.set(0.78,0.09,z); g.add(usb); });
-      part(1,[1.4,0.3,0],g); }
+    // real CAD USB-A receptacles (antmicro) — the two USB stacks on the I/O edge
+    [0.0,0.28].forEach(z=>{ ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/usb-a-receptacle-we-614004184726/USB-A_Receptacle_WE_614004184726.gltf',
+      { pos:[0.78,0.025,z], scale:0.0176, rot:[0,Math.PI/2,0], center:true, from:[1.4,0.3,0], emi:1.05, fallback:gg=>{ const u=rbox(0.18,0.13,0.16,0.01,M.shield()); u.position.y=0.075; gg.add(u); } }); });
+    // real CAD RJ45 jack (antmicro, Apache-2.0) — the recognizable Ethernet port; procedural box is the fallback
+    ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/bus-rj45-l829-1j1t-jm/Bus_RJ45_L829-1J1T-JM.gltf',
+      { pos:[0.74,0.025,-0.28], scale:0.0176, rot:[0,Math.PI/2,0], center:true, from:[1.4,0.3,0], emi:1.1, fallback:gg=>{ const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.y=0.075; gg.add(eth); } });
     { const g=group(); g.position.set(-0.1,0.08,0.0); const hs=rbox(0.26,0.12,0.26,0.01,M.alu()); hs.position.y=0.06; g.add(hs); part(2,[0,1.0,0],g); }
     { const g=group(); g.position.set(-0.1,0.24,0.0); const fanbody=cyl(0.13,0.13,0.05,M.dark(),24); g.add(fanbody);
       for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const bl=box(0.11,0.01,0.035,M.plastic()); bl.position.set(Math.cos(a)*0.06,0,Math.sin(a)*0.06); bl.rotation.y=-a; g.add(bl); }

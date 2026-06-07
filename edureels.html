@@ -498,16 +498,26 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
     return part(step, [0,0.12,0], g);
   }
   // Load a real glTF model as a build part (async — flies in like procedural parts once loaded).
-  // KiCad/antmicro-style models are Z-up + millimetres: pass rot:[-Math.PI/2,0,0] and a mm→scene `scale`.
+  // antmicro/KiCad glTF are Y-up + millimetre-valued, so `scale` is units-per-mm for the build.
+  // opts.center: recenter the model on XZ and seat its base at pos.y (antmicro origins sit at the
+  //   footprint reference, not the body centre) — so `pos` is just where you want it on the board and
+  //   `rot:[0,θ,0]` aims the connector opening. opts.emi tunes envMapIntensity.
   // Non-breaking: on load failure it logs + (optionally) runs a procedural `fallback(group)`, so the app never breaks.
   function model(step, url, opts={}){
     const g=new THREE.Group();
     if(opts.pos) g.position.set(...opts.pos);
-    if(opts.rot) g.rotation.set(...opts.rot);
     const sc=opts.scale ?? 1;
     gltfLoader.loadAsync(url).then(gltf=>{ const m=gltf.scene; m.scale.setScalar(sc);
-      m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; } });
+      if(opts.rot) m.rotation.set(...opts.rot);
+      if(opts.center){ m.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(m); const c=new THREE.Vector3(); b.getCenter(c);
+        m.position.x-=c.x; m.position.z-=c.z; m.position.y-=b.min.y; }
+      m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true;
+        (Array.isArray(o.material)?o.material:[o.material]).forEach(mat=>{ if(!mat) return; mat.transparent=true; mat.userData.base = mat.opacity ?? 1; mat.envMapIntensity = opts.emi ?? 1.0; g.userData.mats.push(mat); }); } });
       g.add(m);
+      // register the just-loaded materials into the fade system and snap them to this part's current reveal
+      // (g.scale, set by applyPart, encodes reveal progress) so the model fades in with assembly instead of popping.
+      const p=Math.max(0,Math.min(1,(g.scale.x-0.82)/0.18));
+      g.userData.mats.forEach(mat=>{ mat.opacity=(mat.userData.base??1)*p; });
     }).catch(e=>{ console.warn('[model] load failed:', url, e&&e.message||e); if(typeof opts.fallback==='function') opts.fallback(g); });
     return part(step, opts.from || [0,0.6,0], g, {spin:opts.spin});
   }
@@ -608,7 +618,7 @@ function createEngine({ mountEl, labelsEl, leadersEl, onStep, onProgress, onFocu
     setPlaying:(b)=>{ playing=b; if(!b&&window.speechSynthesis) window.speechSynthesis.cancel(); },
     isPlaying:()=>playing,
     setMuted:(b)=>{ muted=b; if(b&&window.speechSynthesis) window.speechSynthesis.cancel(); }, isMuted:()=>muted,
-    restart:()=>setStep(0), resize, view:{camera,controls}, current:()=>current,
+    restart:()=>setStep(0), resize, view:{camera,controls,scene}, current:()=>current,
     resetView, focusLabel:(i)=>{ if(LABELS[i]) focusAnchor(LABELS[i]); }, gotoOverview:()=>setStep(STEPS.length-1),
     labelList:()=>LABELS.map(L=>({t:L.t,s:L.s})), isFocused:()=>!!focus,
   };
@@ -1432,10 +1442,12 @@ const piServer = {
       const ram=rbox(0.16,0.04,0.12,0.01,M.chip()); ram.position.set(0.18,0.05,0.2); g.add(ram);
       const hdr=box(0.92,0.06,0.07,M.header()); hdr.position.set(0.0,0.06,-0.42); g.add(hdr);
       part(0,[0,-1.2,0],g); }
-    { const g=group();
-      const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.set(0.78,0.1,-0.28); g.add(eth);
-      [0.0,0.28].forEach(z=>{ const usb=rbox(0.18,0.13,0.16,0.01,M.shield()); usb.position.set(0.78,0.09,z); g.add(usb); });
-      part(1,[1.4,0.3,0],g); }
+    // real CAD USB-A receptacles (antmicro) — the two USB stacks on the I/O edge
+    [0.0,0.28].forEach(z=>{ ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/usb-a-receptacle-we-614004184726/USB-A_Receptacle_WE_614004184726.gltf',
+      { pos:[0.78,0.025,z], scale:0.0176, rot:[0,Math.PI/2,0], center:true, from:[1.4,0.3,0], emi:1.05, fallback:gg=>{ const u=rbox(0.18,0.13,0.16,0.01,M.shield()); u.position.y=0.075; gg.add(u); } }); });
+    // real CAD RJ45 jack (antmicro, Apache-2.0) — the recognizable Ethernet port; procedural box is the fallback
+    ctx.model(1,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/bus-rj45-l829-1j1t-jm/Bus_RJ45_L829-1J1T-JM.gltf',
+      { pos:[0.74,0.025,-0.28], scale:0.0176, rot:[0,Math.PI/2,0], center:true, from:[1.4,0.3,0], emi:1.1, fallback:gg=>{ const eth=rbox(0.18,0.16,0.16,0.01,M.shield()); eth.position.y=0.075; gg.add(eth); } });
     { const g=group(); g.position.set(-0.1,0.08,0.0); const hs=rbox(0.26,0.12,0.26,0.01,M.alu()); hs.position.y=0.06; g.add(hs); part(2,[0,1.0,0],g); }
     { const g=group(); g.position.set(-0.1,0.24,0.0); const fanbody=cyl(0.13,0.13,0.05,M.dark(),24); g.add(fanbody);
       for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; const bl=box(0.11,0.01,0.035,M.plastic()); bl.position.set(Math.cos(a)*0.06,0,Math.sin(a)*0.06); bl.rotation.y=-a; g.add(bl); }
