@@ -358,7 +358,9 @@ const esp32cam = {
       const shield=rbox(0.5,0.08,0.4,0.02,M.shield()); shield.position.set(-0.12,0.065,0); g.add(shield);
       const shieldTop=rbox(0.42,0.02,0.32,0.01,mat(0x2a2d33,0.4,0.8)); shieldTop.position.set(-0.12,0.11,0); g.add(shieldTop);
       const ant=rbox(0.18,0.025,0.4,0.01,mat(0x161616,0.6,0)); ant.position.set(0.36,0.045,0); g.add(ant);
-      const sd=rbox(0.22,0.045,0.26,0.012,M.cap()); sd.position.set(-0.34,0.055,0); g.add(sd);
+      // real CAD microSD push-push socket (antmicro) — the ESP32-CAM card slot
+      ctx.model(0,'https://cdn.jsdelivr.net/gh/antmicro/hardware-components@main/gltf-models/microsd-dm3at-sf-pejm5/MicroSD_DM3AT-SF-PEJM5.gltf',
+        { pos:[-0.32,0.128,0], scale:0.023, rot:[0,-Math.PI/2,0], center:true, from:[0,-1.0,0], emi:1.0, fallback:gg=>{ const sd=rbox(0.22,0.045,0.26,0.012,M.cap()); sd.position.y=0.022; gg.add(sd); } });
       // silkscreen: meandered PCB antenna trace + ESP32-CAM wordmark (consistent w/ the IoT ESP32)
       const _antTex=mkCanvasTex(THREE,128,256,x=>{ x.strokeStyle='#caa46a'; x.lineWidth=8; x.lineJoin='round'; x.lineCap='round'; x.beginPath(); let yy=26,d=1; x.moveTo(30,yy); for(let i=0;i<7;i++){ x.lineTo(d>0?98:30,yy); yy+=28; x.lineTo(d>0?98:30,yy); d*=-1;} x.stroke(); });
       const antD=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.36), new THREE.MeshStandardMaterial({map:_antTex,transparent:true,roughness:0.35,metalness:0.85})); antD.rotation.x=-Math.PI/2; antD.position.set(0.36,0.061,0); g.add(antD);
